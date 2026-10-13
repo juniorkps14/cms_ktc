@@ -1,0 +1,197 @@
+# KTC Authentication (Keycloak SSO) — production stack
+#
+#   nginx (TLS, rate limit, failover)
+#     ├── keycloak-1 ┐  2 nodes, shared Infinispan cluster (jdbc-ping)
+#     └── keycloak-2 ┘  one node can die and users stay logged in
+#   postgres (single source of truth)
+#   backup  (pg_dump every BACKUP_INTERVAL_SECONDS, keeps BACKUP_KEEP_DAYS)
+#
+# Start:   docker compose up -d --build
+# Status:  ./scripts/status.sh
+
+name: ktc-auth
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "50m"
+    max-file: "5"
+
+x-keycloak: &keycloak
+  build:
+    context: ./keycloak
+  image: ktc-auth/keycloak:26.7.5
+  restart: unless-stopped
+  logging: *logging
+  depends_on:
+    postgres:
+      condition: service_healthy
+  environment: &keycloak-env
+    KC_DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
+    KC_DB_USERNAME: ${POSTGRES_USER}
+    KC_DB_PASSWORD: ${POSTGRES_PASSWORD}
+    KC_DB_POOL_INITIAL_SIZE: "10"
+    KC_DB_POOL_MIN_SIZE: "10"
+    KC_DB_POOL_MAX_SIZE: "${KC_DB_POOL_MAX_SIZE:-50}"
+    KC_HOSTNAME: https://${AUTH_HOSTNAME}
+    KC_PROXY_HEADERS: xforwarded
+    KC_HTTP_ENABLED: "true"
+    # Shed load with HTTP 503 instead of queueing forever and falling over.
+    KC_HTTP_MAX_QUEUED_REQUESTS: "1000"
+    KC_CACHE: ispn
+    KC_CACHE_STACK: jdbc-ping
+    # Cluster traffic stays on the private Docker network (port 7800 is never
+    # published). With per-node auto-generated mTLS certs, two nodes that
+    # start at the same moment (e.g. after a power cut) each become a
+    # one-node cluster and can never merge back; without it they heal.
+    KC_CACHE_EMBEDDED_MTLS_ENABLED: "false"
+    KC_LOG_LEVEL: info
+    KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME}
+    KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD}
+    # Values substituted into keycloak/realm/ktc-realm.json on first import.
+    CMS_CLIENT_SECRET: ${CMS_CLIENT_SECRET}
+    CMS_ROOT_URL: ${CMS_ROOT_URL}
+  healthcheck:
+    # The Keycloak image ships without curl, so talk HTTP over bash /dev/tcp.
+    test:
+      - CMD-SHELL
+      - >-
+        exec 3<>/dev/tcp/127.0.0.1/9000 &&
+        printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+        head -1 <&3 | grep -q ' 200 '
+    interval: 15s
+    timeout: 5s
+    retries: 5
+    start_period: 120s
+  deploy:
+    resources:
+      limits:
+        memory: ${KC_MEMORY_LIMIT:-2g}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    command:
+      - postgres
+      - -c
+      - max_connections=200
+      - -c
+      - shared_buffers=${PG_SHARED_BUFFERS:-512MB}
+      - -c
+      - effective_cache_size=${PG_EFFECTIVE_CACHE_SIZE:-1536MB}
+      - -c
+      - work_mem=8MB
+      - -c
+      - maintenance_work_mem=128MB
+      - -c
+      - wal_compression=on
+      - -c
+      - checkpoint_completion_target=0.9
+      - -c
+      - log_min_duration_statement=1000
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    shm_size: 256mb
+    deploy:
+      resources:
+        limits:
+          memory: ${PG_MEMORY_LIMIT:-2g}
+
+  keycloak-1:
+    <<: *keycloak
+    # Only the first node imports the realm, so the two nodes never race on it.
+    command: ["start", "--optimized", "--import-realm"]
+    networks:
+      default:
+        ipv4_address: 172.30.0.11
+    volumes:
+      - ./keycloak/realm:/opt/keycloak/data/import:ro
+
+  keycloak-2:
+    <<: *keycloak
+    # Boots after keycloak-1 is ready (max 90 s) to avoid split brain after a
+    # power cut, when Docker starts all containers at once.
+    entrypoint: ["/opt/keycloak/bin/start-after-peer.sh"]
+    command: ["start", "--optimized"]
+    environment:
+      <<: *keycloak-env
+      PEER_HEALTH_HOST: 172.30.0.11
+      PEER_WAIT_SECONDS: "90"
+    networks:
+      default:
+        ipv4_address: 172.30.0.12
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak-1:
+        condition: service_healthy
+
+  nginx:
+    image: nginx:1.28-alpine
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      keycloak-1:
+        condition: service_healthy
+    environment:
+      AUTH_HOSTNAME: ${AUTH_HOSTNAME}
+      ADMIN_ALLOW_CIDR: ${ADMIN_ALLOW_CIDR}
+      LOGIN_RATE_PER_IP: ${LOGIN_RATE_PER_IP:-50}
+      LOGIN_BURST_PER_IP: ${LOGIN_BURST_PER_IP:-1000}
+      GENERAL_RATE_PER_IP: ${GENERAL_RATE_PER_IP:-300}
+      GENERAL_BURST_PER_IP: ${GENERAL_BURST_PER_IP:-3000}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./nginx/templates:/etc/nginx/templates:ro
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/certs:/etc/nginx/certs:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/healthz || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGDATABASE: ${POSTGRES_DB}
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-86400}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+    entrypoint: ["/bin/sh", "/backup.sh"]
+    volumes:
+      - ./backup/backup.sh:/backup.sh:ro
+      - ${BACKUP_DIR:-./backups}:/backups
+
+# Fixed addresses for the Keycloak nodes so nginx never points at a stale IP
+# after a container is recreated. Change the subnet if it clashes with the
+# campus network.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+
+volumes:
+  pgdata:
