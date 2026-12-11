@@ -49,7 +49,7 @@ h1{{color:#a8dd90;font:500 14px system-ui;text-align:center;margin-bottom:6px}} 
 @keyframes drift{{to{{transform:translate(12%,10%) scale(1.15)}}}}
 .clock{{text-align:center;margin-top:46px;font:700 54px/1 system-ui;letter-spacing:1px}} .date{{text-align:center;color:var(--mute);margin-top:6px;font-size:14px}}
 .grid{{display:grid;grid-template-columns:repeat(4,64px);justify-content:space-between;padding:0 26px;gap:26px 0;margin-top:44px}}
-.app{{width:64px;height:64px;border:0;border-radius:18px;background-size:cover;position:relative;overflow:hidden;cursor:pointer;box-shadow:0 8px 14px -6px var(--c);opacity:0;animation:rise .55s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:var(--d,0s);transition:transform .18s,box-shadow .18s}}
+.app{{width:64px;height:64px;border:0;border-radius:18px;background-size:cover;position:relative;overflow:hidden;cursor:pointer;box-shadow:0 8px 14px -6px var(--c);animation:rise .55s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:var(--d,0s);transition:transform .18s,box-shadow .18s}}
 .app::after{{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 38%,#ffffffb0 50%,transparent 62%);transform:translateX(-130%);animation:shine 7s infinite;animation-delay:calc(var(--d,0s) * 3 + 1s)}}
 .app:hover{{transform:translateY(-4px) scale(1.06);box-shadow:0 14px 22px -6px var(--c)}} .app:active{{transform:scale(.88)}} .app:hover::after{{animation:shine .7s}}
 @keyframes rise{{from{{opacity:0;transform:translateY(22px) scale(.85)}}to{{opacity:1;transform:none}}}} @keyframes shine{{0%,80%{{transform:translateX(-130%)}}100%{{transform:translateX(130%)}}}}
@@ -74,6 +74,17 @@ h1{{color:#a8dd90;font:500 14px system-ui;text-align:center;margin-bottom:6px}} 
 .ripple{{position:absolute;border-radius:50%;background:#ffffff90;transform:scale(0);animation:rip .55s ease-out forwards;pointer-events:none}} @keyframes rip{{to{{transform:scale(4);opacity:0}}}}
 .cap{{color:#a8dd90;text-align:center;font-size:12px;margin-top:10px}}
 {css_masks}
+.cc>*{{animation:rise .6s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0)*.045s)}}
+.t:hover,.wide:hover{{transform:translateY(-3px)}} .t.on::after,.wide.on::after{{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;animation:breathe 2.6s ease-in-out infinite alternate}}
+@keyframes breathe{{from{{box-shadow:inset 0 0 0 0 #ffffff00}}to{{box-shadow:inset 0 0 16px 2px #ffffff55}}}}
+.pop{{animation:pop .55s cubic-bezier(.3,1.6,.5,1)!important}} @keyframes pop{{0%{{transform:scale(1)}}22%{{transform:scale(.8)}}62%{{transform:scale(1.1)}}100%{{transform:scale(1)}}}}
+.pop .g{{animation:wig .6s ease}} @keyframes wig{{0%{{transform:rotate(0) scale(1)}}30%{{transform:rotate(-16deg) scale(1.3)}}62%{{transform:rotate(9deg) scale(.92)}}100%{{transform:rotate(0) scale(1)}}}}
+.boing{{animation:boing .55s!important}} @keyframes boing{{0%{{transform:scale(1)}}28%{{transform:scale(.8,1.14)}}55%{{transform:scale(1.12,.9)}}80%{{transform:scale(.97,1.03)}}100%{{transform:scale(1)}}}}
+.mb{{display:inline-block;cursor:pointer;transition:color .2s}} .mb:hover{{color:var(--ink)!important}} .mb:active{{transform:scale(.8)}}
+.nl{{animation:nl .35s ease}} .nr{{animation:nr .35s ease}} @keyframes nl{{40%{{transform:translateX(-9px)}}}} @keyframes nr{{40%{{transform:translateX(9px)}}}}
+.play{{cursor:pointer}} .play:hover{{filter:drop-shadow(0 0 6px #26a32e88)}}
+.slider{{transition:transform .2s cubic-bezier(.3,1.6,.5,1)}} .slider.drag{{transform:scale(1.06)}} .slider.drag b::after{{left:10%;right:10%;height:6px}}
+.clear{{transition:transform .15s,letter-spacing .25s}} .clear:hover{{letter-spacing:1.5px}} .clear:active{{transform:scale(.9)}} .quiet:active{{transform:scale(.96)}}
 @media(prefers-reduced-motion:reduce){{*{{animation:none!important;transition:none!important}}.app,.n{{opacity:1}}}}
 </style></head><body>
 <h1>KTC Green - motion prototype</h1><p class="hint">hover / tap icons, toggle tiles, drag sliders, swipe or clear notifications, move the pointer over a phone</p>
@@ -83,7 +94,7 @@ h1{{color:#a8dd90;font:500 14px system-ui;text-align:center;margin-bottom:6px}} 
  <div><div class="phone"><div class="mesh"><i></i><i></i><i></i><i></i></div><div class="cc">
   <button class="card wide on"><i class="g g-wifi"></i><span class="bars"><u style="height:8px"></u><u style="height:13px;animation-delay:.2s"></u><u style="height:20px;animation-delay:.4s"></u></span></button>
   <button class="card wide"><i class="g g-data"></i><span class="bars"><u style="height:8px"></u><u style="height:13px;animation-delay:.2s"></u><u style="height:20px;animation-delay:.4s"></u></span></button>
-  <div class="card media"><span style="font-size:22px;color:#8aa">&#9664;</span><span class="play" id="pl"></span><span style="font-size:22px;color:#8aa">&#9654;</span></div>
+  <div class="card media"><span class="mb" data-d="-1" style="font-size:26px;color:#8aa">&#9664;</span><span class="play" id="pl"></span><span class="mb" data-d="1" style="font-size:26px;color:#8aa">&#9654;</span></div>
   <div class="card slider"><b style="height:62%"></b></div><div class="card slider"><b style="height:40%"></b></div>{tiles}</div></div><p class="cap">Control Center: ripple, glow, drag sliders</p></div>
 </div>
 <script>
@@ -91,9 +102,14 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const tick=()=>{{const d=new Date();$('#clk').textContent=d.toTimeString().slice(0,5);const t=d.toLocaleDateString('en-GB',{{weekday:'short',day:'numeric',month:'short'}});$('#dt').textContent=t;$('#dt2').textContent=t}};tick();setInterval(tick,10000);
 $$('.phone').forEach(p=>{{p.addEventListener('pointermove',e=>{{const r=p.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;p.style.setProperty('--ry',x*8+'deg');p.style.setProperty('--rx',-y*6+'deg');p.querySelector('.mesh').style.setProperty('--mx',x*-30+'px');p.querySelector('.mesh').style.setProperty('--my',y*-30+'px')}});p.addEventListener('pointerleave',()=>{{p.style.setProperty('--rx','0deg');p.style.setProperty('--ry','0deg')}})}});
 function ripple(el,e){{const r=el.getBoundingClientRect(),s=Math.max(r.width,r.height)/2,i=document.createElement('span');i.className='ripple';i.style.cssText=`width:${{s}}px;height:${{s}}px;left:${{e.clientX-r.left-s/2}}px;top:${{e.clientY-r.top-s/2}}px`;el.appendChild(i);setTimeout(()=>i.remove(),600)}}
-$$('.t,.wide').forEach(t=>t.addEventListener('click',e=>{{ripple(t,e);t.classList.toggle('on')}}));
-$('#pl').parentElement.addEventListener('click',()=>$('#pl').classList.toggle('pause'));
-$$('.slider').forEach(s=>{{const b=s.querySelector('b'),set=e=>{{const r=s.getBoundingClientRect();b.style.height=Math.max(8,Math.min(100,(r.bottom-e.clientY)/r.height*100))+'%'}};s.addEventListener('pointerdown',e=>{{s.setPointerCapture(e.pointerId);set(e);s.onpointermove=set}});s.addEventListener('pointerup',()=>s.onpointermove=null)}});
+function replay(el,c){{el.classList.remove(c);void el.offsetWidth;el.classList.add(c);el.addEventListener('animationend',ev=>{{if(ev.target===el)el.classList.remove(c)}},{{once:true}})}}
+$$('.cc>*').forEach((e,i)=>e.style.setProperty('--i',i));
+$$('.t,.wide').forEach(t=>t.addEventListener('click',e=>{{ripple(t,e);t.classList.toggle('on');replay(t,'pop')}}));
+$$('.app').forEach(a=>a.addEventListener('click',()=>replay(a,'boing')));
+$$('.mb').forEach(m=>m.addEventListener('click',()=>{{const c=m.dataset.d<0?'nl':'nr';m.classList.remove(c);void m.offsetWidth;m.classList.add(c)}}));
+$('#q').addEventListener('click',()=>replay($('#q'),'pop'));
+$('#pl').addEventListener('click',()=>{{$('#pl').classList.toggle('pause');replay($('#pl'),'pop')}});
+$$('.slider').forEach(s=>{{const b=s.querySelector('b'),set=e=>{{const r=s.getBoundingClientRect();b.style.height=Math.max(8,Math.min(100,(r.bottom-e.clientY)/r.height*100))+'%'}};s.addEventListener('pointerdown',e=>{{s.setPointerCapture(e.pointerId);s.classList.add('drag');set(e);s.onpointermove=set}});s.addEventListener('pointerup',()=>{{s.onpointermove=null;s.classList.remove('drag')}})}});
 function dismiss(n,delay=0){{setTimeout(()=>{{n.classList.add('gone');setTimeout(()=>n.remove(),450)}},delay)}}
 $$('.n').forEach(n=>{{let x0=null;n.addEventListener('pointerdown',e=>{{x0=e.clientX;n.setPointerCapture(e.pointerId);n.classList.add('drag')}});n.addEventListener('pointermove',e=>{{if(x0!==null){{const d=e.clientX-x0;n.style.transform=`translateX(${{d}}px)`;n.style.opacity=1-Math.abs(d)/260}}}});n.addEventListener('pointerup',e=>{{const d=e.clientX-x0;x0=null;n.classList.remove('drag');if(Math.abs(d)>90)dismiss(n);else{{n.style.transform='';n.style.opacity=''}}}})}});
 $('#clr').onclick=()=>$$('.n').forEach((n,i)=>dismiss(n,i*110));
