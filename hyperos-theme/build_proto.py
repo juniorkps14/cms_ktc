@@ -9,7 +9,9 @@ def uri(im, s):
 APPS = ["phone","msg","camera","photos","settings","clock","cal","chrome","music","notes","calc","files","weather","play","maps","gmail"]
 COL = {"phone":"#34a853","msg":"#1a73e8","camera":"#455a64","photos":"#fbbc04","settings":"#607d8b","clock":"#3949ab","cal":"#1a73e8","chrome":"#ea4335","music":"#ff5722","notes":"#fbc02d","calc":"#00897b","files":"#1a73e8","weather":"#29b6f6","play":"#00a0ff","maps":"#ea4335","gmail":"#ea4335"}
 icons = {g: uri(ns["icon"](g), 144) for g in set(APPS) | {"browser"}}
-TOG = ["bt","flash","rot","plane","pin","moon","batt","hot","eye","lock","turbo","vib"]
+TOG = ["bt","flash","rot","plane","pin","moon","batt","hot","eye","lock","turbo","vib","nfc","rec","dark","sync","cast","mute","timer","shot","auto","share","wallet","qr"]
+REM = {"flash","batt","turbo","hot","rec","cast","timer"}      # temporary modes -> also nudge when left on
+ON = {"bt","rot","pin","vib","flash","batt","turbo","nfc","sync"}
 FX = {"flash":"spin","batt":"spin","turbo":"spin","hot":"spin"}   # tiles that are normally left off -> animate while on
 from PIL import ImageDraw
 def book():   # friendly open-book glyph for reading mode (replaces the eye)
@@ -20,9 +22,43 @@ def book():   # friendly open-book glyph for reading mode (replaces the eye)
         d.polygon([(x(10), 24*u), (x(47), 32*u), (x(47), 82*u), (x(10), 74*u)], fill=255)
         for i in range(3): d.line([(x(18), (38+i*11)*u), (x(40), (42+i*11)*u)], fill=0, width=int(3.2*u))
     return c.resize((96, 96), Image.LANCZOS)
+
+CUSTOM = {"turbo","nfc","rec","dark","sync","cast","mute","timer","shot","auto","share","wallet","qr"}
+def custom(g):
+    k = 4; c = Image.new("L", (96*k, 96*k), 0); d = ImageDraw.Draw(c); u = 96*k/100; W = int(7*u)
+    P = lambda pts: [(x*u, y*u) for x, y in pts]
+    ln = lambda pts, w=7, v=255: d.line(P(pts), fill=v, width=int(w*u), joint="curve")
+    el = lambda x0, y0, x1, y1, **kw: d.ellipse([x0*u, y0*u, x1*u, y1*u], **kw)
+    rr = lambda x0, y0, x1, y1, r, **kw: d.rounded_rectangle([x0*u, y0*u, x1*u, y1*u], int(r*u), **kw)
+    if g == "turbo": d.polygon(P([(60,4),(20,56),(46,56),(38,96),(80,40),(54,40)]), fill=255)
+    elif g == "nfc": rr(12, 12, 88, 88, 16, outline=255, width=W); ln([(32,68),(32,32),(68,68),(68,32)], 7)
+    elif g == "rec": el(12, 12, 88, 88, outline=255, width=W); el(34, 34, 66, 66, fill=255)
+    elif g == "dark": el(12, 12, 88, 88, outline=255, width=W); d.pieslice([12*u, 12*u, 88*u, 88*u], -90, 90, fill=255)
+    elif g == "sync":
+        d.arc([16*u, 16*u, 84*u, 84*u], 30, 170, fill=255, width=W); d.arc([16*u, 16*u, 84*u, 84*u], 210, 350, fill=255, width=W)
+        d.polygon(P([(4,58),(29,58),(16.5,38)]), fill=255); d.polygon(P([(71,42),(96,42),(83.5,62)]), fill=255)
+    elif g == "cast": rr(10, 22, 90, 78, 10, outline=255, width=W); d.polygon(P([(42,38),(42,62),(64,50)]), fill=255)
+    elif g == "mute":
+        d.chord([26*u, 14*u, 74*u, 62*u], 180, 360, fill=255); d.polygon(P([(22,72),(78,72),(70,38),(30,38)]), fill=255); el(42, 72, 58, 88, fill=255)
+        ln([(18,16),(82,86)], 15, 0); ln([(18,16),(82,86)], 7, 255)
+    elif g == "timer": el(14, 22, 86, 94, outline=255, width=W); rr(40, 6, 60, 16, 3, fill=255); ln([(50,58),(50,40)], 7); ln([(72,32),(80,24)], 6)
+    elif g == "shot":
+        for p in ([(8,34),(8,8),(34,8)], [(66,8),(92,8),(92,34)], [(92,66),(92,92),(66,92)], [(34,92),(8,92),(8,66)]): ln(p, 8)
+        ln([(24,50),(76,50)], 7)
+    elif g == "auto":
+        el(32, 32, 68, 68, fill=255)
+        import math
+        for i in range(8):
+            t = math.radians(i*45); ln([(50+30*math.cos(t), 50+30*math.sin(t)), (50+42*math.cos(t), 50+42*math.sin(t))], 6)
+    elif g == "share":
+        ln([(24,50),(76,26)], 5); ln([(24,50),(76,74)], 5); el(12, 38, 36, 62, fill=255); el(64, 14, 88, 38, fill=255); el(64, 62, 88, 86, fill=255)
+    elif g == "wallet": rr(10, 24, 90, 78, 12, outline=255, width=W); ln([(10,40),(90,40)], 6); el(62, 52, 76, 66, fill=255)
+    elif g == "qr":
+        for x, y in ((12,12),(58,12),(12,58)): rr(x, y, x+30, y+30, 4, outline=255, width=int(6*u)); rr(x+10, y+10, x+20, y+20, 1, fill=255)
+        for x, y in ((60,60),(78,60),(60,78),(78,78),(69,69)): rr(x, y, x+8, y+8, 1, fill=255)
+    return c.resize((96, 96), Image.LANCZOS)
 def gmask(g):
-    if g == "turbo":
-        c = Image.new("L", (384, 384), 0); ImageDraw.Draw(c).polygon([(x*3.84, y*3.84) for x, y in ((60,4),(20,56),(46,56),(38,96),(80,40),(54,40))], fill=255); a = c.resize((96, 96), Image.LANCZOS)
+    if g in CUSTOM: a = custom(g)
     elif g == "eye": a = book()
     else:
         im = ns["glyph"](g, (0,0,0), (255,255,255,255), 96); w = Image.new("RGBA", im.size, (255,255,255,255)); w.alpha_composite(im); a = w.convert("L").point(lambda v: 255 - v)
@@ -34,7 +70,7 @@ mask = {g: uri(gmask(g), 96) for g in TOG + ["wifi","data"]}
 css_masks = "\n".join(f".g-{g}{{-webkit-mask-image:url({u});mask-image:url({u})}}" for g, u in mask.items())
 apps_html = "".join(f'<button class="app" style="--c:{COL[g]};--d:{i*0.05:.2f}s;background-image:url({icons[g]})" aria-label="{g}"></button>' for i, g in enumerate(APPS))
 dock = "".join(f'<button class="app" style="--c:{COL[g]};background-image:url({icons[g]})"></button>' for g in ("phone","msg","chrome","camera"))
-tiles = "".join(f'<button class="t{" on" if g in ("bt","rot","pin","vib","flash","batt","turbo") else ""}"' + (f' data-fx="{FX[g]}" data-g="{g}"' if g in FX else '') + f'><i class="g g-{g}"></i></button>' for g in TOG)
+tiles = "".join(f'<button class="t{" on" if g in ON else ""}" data-fx="spin" data-g="{g}"{" data-r=1" if g in REM else ""}><i class="g g-{g}"></i></button>' for g in TOG)
 notes = [("phone","Missed call","Mom · 2 calls","09:12"),("msg","KTC Registrar","Schedule updated: Room B204","08:40"),("cal","Open house","Starts in 30 min · Hall 1","09:30")]
 notif = "".join(f'<div class="n" style="--i:{i}"><img src="{icons[g]}"><div><b>{t}</b><span>{b}</span></div><time>{tm}</time></div>' for i, (g, t, b, tm) in enumerate(notes))
 html = f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KTC Green - motion prototype</title>
@@ -65,18 +101,18 @@ h1{{color:#a8dd90;font:500 14px system-ui;text-align:center;margin-bottom:6px}} 
 @keyframes slide{{from{{opacity:0;transform:translateX(-40px)}}to{{opacity:1;transform:none}}}}
 .quiet{{margin:6px 16px;padding:14px;text-align:center;border-radius:30px;background:#ffffff80;color:var(--mute);font-size:14px;cursor:pointer;transition:background .2s}} .quiet:hover{{background:#ffffffc0}}
 .clear{{display:block;margin:18px auto;background:none;border:0;color:var(--acc);font:600 15px system-ui;cursor:pointer}}
-.cc{{padding:46px 16px 0;display:grid;grid-template-columns:repeat(4,1fr);gap:12px}}
+.cc{{height:100%;overflow-y:auto;scrollbar-width:none;padding:46px 16px 28px;display:grid;align-content:start;grid-auto-rows:max-content;grid-template-columns:repeat(4,1fr);gap:12px}}
 .card{{border:0;background:#fffffff0;border-radius:var(--r);box-shadow:0 8px 20px -8px #2a7a2a88;position:relative;overflow:hidden;cursor:pointer}}
 .wide{{grid-column:span 2;height:70px;display:flex;align-items:center;justify-content:space-around}} .wide.on{{background:var(--acc)}}
 .media{{grid-column:span 2;display:flex;align-items:center;justify-content:center;gap:12px;height:180px}}
 .slider{{height:180px;position:relative;touch-action:none;cursor:ns-resize}} .slider b{{position:absolute;left:0;right:0;bottom:0;height:60%;background:linear-gradient(to top,#1a8f2a 0%,#2fb034 30%,#9ccb34 62%,#e3b93c 85%,#f2cf63 100%);background-size:100% 180px;background-position:bottom;transition:height .05s}} .slider b::after{{content:'';position:absolute;left:18%;right:18%;top:8px;height:5px;border-radius:3px;background:#ffffffcc}}
-.t{{aspect-ratio:1;border:0;border-radius:var(--r);background:#fffffff0;box-shadow:0 8px 20px -8px #2a7a2a88;position:relative;overflow:hidden;cursor:pointer;transition:transform .15s,background .25s,box-shadow .25s}}
+.t{{height:68px;border:0;border-radius:var(--r);background:#fffffff0;box-shadow:0 8px 20px -8px #2a7a2a88;position:relative;overflow:hidden;cursor:pointer;transition:transform .15s,background .25s,box-shadow .25s}}
 .t:active{{transform:scale(.86)}} .t.on{{background:var(--acc);box-shadow:0 10px 24px -6px #26a32ecc}}
 .g{{display:block;width:74%;height:74%;margin:auto;background:var(--ink);-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;transition:background .25s}}
 .on .g{{background:#fff}} .wide .g{{width:42px;height:42px;margin:0}} .wide .bars{{display:flex;gap:3px;align-items:flex-end;height:22px}} .bars u{{width:5px;border-radius:2px;background:currentColor;animation:bar 1.6s ease-in-out infinite alternate}}
 .wide.on{{color:#fff}} @keyframes bar{{to{{opacity:.35}}}} .play{{width:0;height:0;border-left:28px solid var(--ink);border-top:18px solid transparent;border-bottom:18px solid transparent;transition:.2s}} .play.pause{{width:28px;height:36px;border:0;background:linear-gradient(90deg,var(--ink) 38%,transparent 38% 62%,var(--ink) 62%)}}
 .ripple{{position:absolute;border-radius:50%;background:#ffffff90;transform:scale(0);animation:rip .55s ease-out forwards;pointer-events:none}} @keyframes rip{{to{{transform:scale(4);opacity:0}}}}
-.cap{{color:#a8dd90;text-align:center;font-size:12px;margin-top:10px}}
+.cap{{color:#a8dd90;text-align:center;font-size:12px;margin-top:10px;max-width:340px}}
 {css_masks}
 .t .g{{position:relative;z-index:2}}
 .t[data-fx]::before{{content:'';position:absolute;pointer-events:none;opacity:0;transition:opacity .4s}} .t[data-fx].on::before{{opacity:1}}
@@ -93,6 +129,7 @@ h1{{color:#a8dd90;font:500 14px system-ui;text-align:center;margin-bottom:6px}} 
 @keyframes wave{{0%{{transform:translate(-50%,-50%) scale(.6);opacity:.9}}100%{{transform:translate(-50%,-50%) scale(4.2);opacity:0}}}}
 .t.on.long{{animation:remind 3.4s ease-in-out infinite}}
 @keyframes remind{{0%,64%,100%{{transform:none;box-shadow:0 10px 24px -6px #26a32ecc,0 0 0 0 #e3b93c00}} 66%{{box-shadow:0 10px 24px -6px #26a32ecc,0 0 0 0 #e3b93ccc}} 70%{{transform:rotate(-6deg) scale(1.06)}} 75%{{transform:rotate(6deg) scale(1.06)}} 80%{{transform:rotate(-4deg)}} 85%{{transform:rotate(3deg)}} 90%{{transform:none}} 96%{{box-shadow:0 10px 24px -6px #26a32ecc,0 0 0 14px #e3b93c00}}}}
+.cc.ready>*{{animation:none}}
 .cc>*{{animation:rise .6s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0)*.045s)}}
 .t:hover,.wide:hover{{transform:translateY(-3px)}} .t.on::after,.wide.on::after{{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;animation:breathe 2.6s ease-in-out infinite alternate}}
 @keyframes breathe{{from{{box-shadow:inset 0 0 0 0 #ffffff00}}to{{box-shadow:inset 0 0 16px 2px #ffffff55}}}}
@@ -114,7 +151,7 @@ h1{{color:#a8dd90;font:500 14px system-ui;text-align:center;margin-bottom:6px}} 
   <button class="card wide on"><i class="g g-wifi"></i><span class="bars"><u style="height:8px"></u><u style="height:13px;animation-delay:.2s"></u><u style="height:20px;animation-delay:.4s"></u></span></button>
   <button class="card wide"><i class="g g-data"></i><span class="bars"><u style="height:8px"></u><u style="height:13px;animation-delay:.2s"></u><u style="height:20px;animation-delay:.4s"></u></span></button>
   <div class="card media"><span class="mb" data-d="-1" style="font-size:26px;color:#8aa">&#9664;</span><span class="play" id="pl"></span><span class="mb" data-d="1" style="font-size:26px;color:#8aa">&#9654;</span></div>
-  <div class="card slider"><b style="height:62%"></b></div><div class="card slider"><b style="height:40%"></b></div>{tiles}</div></div><p class="cap">Control Center: a gold line runs around torch, saver, turbo, hotspot while on; they nudge you after 7s</p></div>
+  <div class="card slider"><b style="height:62%"></b></div><div class="card slider"><b style="height:40%"></b></div>{tiles}</div></div><p class="cap">Control Center: 24 toggles (scroll inside): gold line runs around every one while on; temporary modes nudge after 7s</p></div>
 </div>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -123,8 +160,9 @@ $$('.phone').forEach(p=>{{p.addEventListener('pointermove',e=>{{const r=p.getBou
 function ripple(el,e){{const r=el.getBoundingClientRect(),s=Math.max(r.width,r.height)/2,i=document.createElement('span');i.className='ripple';i.style.cssText=`width:${{s}}px;height:${{s}}px;left:${{e.clientX-r.left-s/2}}px;top:${{e.clientY-r.top-s/2}}px`;el.appendChild(i);setTimeout(()=>i.remove(),600)}}
 function replay(el,c){{el.classList.remove(c);void el.offsetWidth;el.classList.add(c);el.addEventListener('animationend',ev=>{{if(ev.target===el)el.classList.remove(c)}},{{once:true}})}}
 $$('.cc>*').forEach((e,i)=>e.style.setProperty('--i',i));
-const timers=new Map();function arm(t){{clearTimeout(timers.get(t));t.classList.remove('long');if(t.classList.contains('on'))timers.set(t,setTimeout(()=>t.classList.add('long'),7000))}}
+const timers=new Map();function arm(t){{clearTimeout(timers.get(t));t.classList.remove('long');if(t.classList.contains('on')&&t.dataset.r)timers.set(t,setTimeout(()=>t.classList.add('long'),7000))}}
 $$('.t[data-fx]').forEach(arm);
+setTimeout(()=>$('.cc').classList.add('ready'),2300);
 $$('.t,.wide').forEach(t=>t.addEventListener('click',e=>{{ripple(t,e);t.classList.toggle('on');replay(t,'pop');if(t.dataset.fx)arm(t)}}));
 $$('.app').forEach(a=>a.addEventListener('click',()=>replay(a,'boing')));
 $$('.mb').forEach(m=>m.addEventListener('click',()=>{{const c=m.dataset.d<0?'nl':'nr';m.classList.remove(c);void m.offsetWidth;m.classList.add(c)}}));
