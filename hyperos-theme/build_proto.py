@@ -74,13 +74,6 @@ h1{{color:#9fd8bc;font:500 14px system-ui;text-align:center;margin-bottom:6px}} 
 .ripple{{position:absolute;border-radius:50%;background:#ffffff90;transform:scale(0);animation:rip .55s ease-out forwards;pointer-events:none}} @keyframes rip{{to{{transform:scale(4);opacity:0}}}}
 .cap{{color:#9fd8bc;text-align:center;font-size:12px;margin-top:10px}}
 {css_masks}
-:root{{--gold:232,184,74}}
-.card,.t,.n,.quiet{{box-shadow:0 8px 20px -8px #1e6e5088,0 0 0 1.5px rgba(var(--gold),.9),0 0 14px rgba(var(--gold),.45),inset 0 1px 0 #fff3c4}}
-.t.on,.wide.on{{box-shadow:0 10px 24px -6px #16a362cc,0 0 0 1.5px rgba(var(--gold),1),0 0 18px rgba(var(--gold),.6),inset 0 1px 0 #ffe9a0;animation:gl 3s ease-in-out infinite alternate}}
-.app{{box-shadow:0 8px 14px -6px var(--c),0 0 0 1px rgba(var(--gold),.8),0 0 10px rgba(var(--gold),.4)}} .app:hover{{box-shadow:0 14px 22px -6px var(--c),0 0 0 1.5px rgba(var(--gold),1),0 0 18px rgba(var(--gold),.7)}}
-.dock{{box-shadow:0 0 0 1.5px rgba(var(--gold),.75),0 0 16px rgba(var(--gold),.35),inset 0 1px 0 #fff3c4}}
-.phone{{box-shadow:0 30px 60px #0008,0 0 0 2px rgba(var(--gold),.7),0 0 26px rgba(var(--gold),.35)}}
-@keyframes gl{{to{{filter:drop-shadow(0 0 5px rgba(var(--gold),.7))}}}}
 @media(prefers-reduced-motion:reduce){{*{{animation:none!important;transition:none!important}}.app,.n{{opacity:1}}}}
 </style></head><body>
 <h1>KTC Green - motion prototype</h1><p class="hint">hover / tap icons, toggle tiles, drag sliders, swipe or clear notifications, move the pointer over a phone</p>
