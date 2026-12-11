@@ -36,6 +36,7 @@ def finish(im, n, sc):
     ImageDraw.Draw(im).ellipse([sc, sc, n-1-sc, n-1-sc], outline=(255, 255, 255, 170), width=2*sc)
     return im
 
+HS = Image.open(f"{HERE}/handset.png").split()[3]   # standard handset silhouette (replaces the old arc that looked like a pipe)
 def draw(name):
     BG = {"phone": GREEN, "msg": BLUE, "camera": (69, 90, 100), "photos": (255, 255, 255), "settings": (96, 125, 139),
           "clock": (57, 73, 171), "cal": (255, 255, 255), "chrome": (255, 255, 255), "browser": (255, 109, 0),
@@ -54,7 +55,7 @@ def draw(name):
         L(pts, w, c)
         for (px, py), (a, b) in ((pts[-1], (w*1.5, w)), (pts[0], (w, w*1.5))):
             R(px-a/2, py-b/2, px+a/2, py+b/2, w*.35, fill=c)
-    if name == "phone": handset(70, 30, 38, 13)
+    if name == "phone": d.bitmap((int(18*u), int(18*u)), HS.resize((int(64*u), int(64*u)), Image.LANCZOS), fill=Wh)
     elif name == "msg":
         R(20, 24, 80, 64, 14, fill=Wh); P([(32, 60), (30, 78), (50, 62)], fill=Wh)
         for i in range(3): E(34+i*12, 40, 42+i*12, 48, fill=BG)
@@ -101,7 +102,7 @@ def draw(name):
     elif name == "yt":
         R(14, 28, 86, 72, 16, fill=RED + (255,)); P([(43, 38), (43, 62), (63, 50)], fill=Wh)
     elif name == "wa":
-        E(20, 20, 80, 80, outline=Wh, width=int(6*u)); P([(22, 80), (26, 62), (38, 74)], fill=Wh); handset(54, 42, 18, 8)
+        E(20, 20, 80, 80, outline=Wh, width=int(6*u)); P([(22, 80), (26, 62), (38, 74)], fill=Wh); d.bitmap((int(35*u), int(28*u)), HS.resize((int(30*u), int(30*u)), Image.LANCZOS), fill=Wh)
     elif name == "line":
         R(14, 22, 86, 70, 22, fill=Wh); P([(40, 66), (44, 82), (56, 68)], fill=Wh); T(50, 47, "LINE", 17, BG + (255,))
     elif name == "msgr":

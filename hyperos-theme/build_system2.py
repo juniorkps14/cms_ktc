@@ -13,9 +13,8 @@ def bksp(d, u, ln, P): ln([(30,22),(90,22),(90,78),(30,78),(8,50),(30,22)], 7); 
 def heart(d, u, ln, P): d.ellipse([10*u,16*u,52*u,60*u], fill=255); d.ellipse([48*u,16*u,90*u,60*u], fill=255); d.polygon(P([(13,46),(87,46),(50,90)]), fill=255)
 def trash(d, u, ln, P): d.rounded_rectangle([24*u,34*u,76*u,90*u], int(6*u), outline=255, width=int(7*u)); ln([(12,26),(88,26)], 9); ln([(38,12),(62,12)], 8)
 def star(d, u, ln, P): d.polygon(P([(50+46*math.cos(math.radians(-90+36*i)) * (1 if i%2==0 else .45), 52+46*math.sin(math.radians(-90+36*i)) * (1 if i%2==0 else .45)) for i in range(10)]), fill=255)
-def handset(d, u, ln, P):
-    pts = [(72+44*math.cos(math.radians(t)), 28+44*math.sin(math.radians(t))) for t in range(90, 181, 3)]; ln(pts, 15)
-    for (px, py), (a, b) in ((pts[-1], (24, 16)), (pts[0], (16, 24))): d.rounded_rectangle([(px-a/2)*u, (py-b/2)*u, (px+a/2)*u, (py+b/2)*u], int(5*u), fill=255)
+HSM = Image.open(f"{HERE}/handset.png").split()[3]
+def handset(d, u, ln, P): d.bitmap((0, 0), HSM, fill=255)
 def sun(d, u, ln, P):
     d.ellipse([30*u,30*u,70*u,70*u], fill=255)
     for i in range(8): t = math.radians(i*45); ln([(50+32*math.cos(t), 50+32*math.sin(t)), (50+44*math.cos(t), 50+44*math.sin(t))], 6)
