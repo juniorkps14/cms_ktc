@@ -1,6 +1,5 @@
 """KTC Black Glass theme for Xiaomi 15: pure-black AMOLED + white,
-'Aero Glass Flat' icons, KTC palette (peach #FFB98E / sky #BFE4F8) and the
-Praewa pixel pattern from www.ktc.ac.th. Output: KTC_BlackGlass_Mi15.mtz"""
+Pixel-style 'Aero Glass Flat' icons and KTC accents (peach #FFB98E / sky #BFE4F8). Output: KTC_BlackGlass_Mi15.mtz"""
 import os, re, io, shutil, zipfile, numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
@@ -13,139 +12,119 @@ def font(s, bold=False):
     p = FONT.replace("Sans.ttf", "Sans-Bold.ttf") if bold else FONT
     return ImageFont.truetype(p if os.path.exists(p) else FONT, s)
 
-# ---------- Praewa pattern (from the college site) ----------
-def praewa_tile(scale=3):
-    svg = open(f"{HERE}/praewa.svg").read()
-    t = Image.new("L", (144 * scale, 144 * scale), 0); d = ImageDraw.Draw(t)
-    for x, y, w, h in re.findall(r"M(\d+) (\d+)h(\d+)v(\d+)h-\d+z", svg):
-        x, y, w, h = map(int, (x, y, w, h))
-        d.rectangle([x*scale, y*scale, (x+w)*scale-1, (y+h)*scale-1], fill=255)
-    return t
-
-def tiled(tile):
-    m = Image.new("L", (W, H), 0)
-    for y in range(0, H, tile.height):
-        for x in range(0, W, tile.width): m.paste(tile, (x, y))
-    return m
 
 def wallpaper(lock=False):
-    base = Image.new("RGB", (W, H), (0, 0, 0))          # pure black = pixels off
-    pat = tiled(praewa_tile(3)).point(lambda v: int(v * 0.07))   # ~7% white
-    # fade pattern toward the centre so the middle stays clean/black
-    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
-    fade = np.clip(np.abs(yy / H - 0.5) * 2.2, 0, 1) ** 1.2
-    pat = Image.fromarray((np.asarray(pat, np.float32) * fade).astype(np.uint8))
-    base.paste(Image.new("RGB", (W, H), WHITE), mask=pat)
-    # thin flat KTC accent rail at the bottom edge (peach -> sky), 6 px
-    d = ImageDraw.Draw(base)
-    for x in range(W):
-        t = x / (W - 1)
-        d.line([(x, H-6), (x, H)], fill=tuple(int(PEACH[i]*(1-t)+SKY[i]*t) for i in range(3)))
-    return base
+    return Image.new("RGB", (W, H), (0, 0, 0))     # pure black: AMOLED pixels fully off
 
-# ---------- Aero Glass Flat icon ----------
+# ---------- Pixel-style icons with Aero Glass Flat finish ----------
 S = 192
-def glass_base(accent):
+BLUE, GREEN, RED, YELLOW = (26, 115, 232), (52, 168, 83), (234, 67, 53), (251, 188, 4)
+def bold(sz): return font(sz, True)
+
+def disc(bg):
     sc = 4; n = S * sc
     im = Image.new("RGBA", (n, n), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-    r = int(n * 0.26)
-    d.rounded_rectangle([0, 0, n-1, n-1], r, fill=(255, 255, 255, 26))       # flat frosted fill
-    # flat diagonal gloss band (no gradient) clipped to the shape
-    gl = Image.new("RGBA", (n, n), (0, 0, 0, 0)); g = ImageDraw.Draw(gl)
-    g.polygon([(0, 0), (n*0.62, 0), (0, n*0.62)], fill=(255, 255, 255, 30))
-    mask = Image.new("L", (n, n), 0)
-    ImageDraw.Draw(mask).rounded_rectangle([0, 0, n-1, n-1], r, fill=255)
-    im = Image.alpha_composite(im, Image.composite(gl, Image.new("RGBA", (n, n)), mask))
-    d = ImageDraw.Draw(im)
-    d.rounded_rectangle([sc, sc, n-1-sc, n-1-sc], r, outline=(255, 255, 255, 150), width=3*sc)  # glass edge
-    d.rounded_rectangle([5*sc, 5*sc, n-1-5*sc, n-1-5*sc], r-5*sc, outline=accent+(70,), width=sc)  # inner tint line
+    d.ellipse([0, 0, n-1, n-1], fill=bg + (255,))
     return im, sc, n
 
-def glyph(d, name, n, c):
-    u = n / 100.0; W_ = (255, 255, 255, 255); A = c + (255,)
-    def R(x0, y0, x1, y1, **k): d.rounded_rectangle([x0*u, y0*u, x1*u, y1*u], **k)
-    def E(x0, y0, x1, y1, **k): d.ellipse([x0*u, y0*u, x1*u, y1*u], **k)
-    lw = int(6*u)
-    if name == "phone":   # handset: quarter arc centred (72,28), ear top-left, mouth bottom-right
-        pts = [((72+44*np.cos(np.deg2rad(t)))*u, (28+44*np.sin(np.deg2rad(t)))*u) for t in range(90, 181, 3)]
-        d.line(pts, fill=W_, width=int(12*u), joint="curve")
-        for (px, py), (w_, h_) in ((pts[-1], (22, 14)), (pts[0], (14, 22))):
-            d.rounded_rectangle([px-w_*u/2, py-h_*u/2, px+w_*u/2, py+h_*u/2], int(5*u), fill=A)
-    elif name == "msg":
-        R(22, 26, 78, 62, radius=int(10*u), fill=W_); d.polygon([(34*u, 60*u), (34*u, 76*u), (52*u, 60*u)], fill=W_)
-        for i in range(3): E(34+i*12, 40, 42+i*12, 48, fill=A)
-    elif name == "camera":
-        R(20, 34, 80, 72, radius=int(9*u), outline=W_, width=lw); R(34, 27, 50, 36, radius=int(3*u), fill=W_)
-        E(36, 43, 64, 71, outline=A, width=lw); E(46, 53, 54, 61, fill=W_)
-    elif name == "gallery":
-        R(22, 24, 78, 76, radius=int(8*u), outline=W_, width=lw)
-        d.polygon([(26*u, 70*u), (44*u, 46*u), (56*u, 62*u), (64*u, 52*u), (74*u, 70*u)], fill=W_); E(60, 32, 70, 42, fill=A)
-    elif name == "gear":
-        cx = cy = 50*u
-        for a in range(0, 360, 45):
-            v = np.deg2rad(a); d.line([cx+np.cos(v)*20*u, cy+np.sin(v)*20*u, cx+np.cos(v)*32*u, cy+np.sin(v)*32*u], fill=W_, width=int(10*u))
-        E(26, 26, 74, 74, fill=W_); E(40, 40, 60, 60, fill=(40, 40, 40, 255)); E(44, 44, 56, 56, fill=A)
-    elif name == "clock":
-        E(22, 22, 78, 78, outline=W_, width=lw); d.line([50*u, 50*u, 50*u, 32*u], fill=W_, width=lw); d.line([50*u, 50*u, 64*u, 56*u], fill=A, width=lw)
-    elif name == "cal":
-        R(22, 26, 78, 78, radius=int(8*u), outline=W_, width=lw); R(22, 26, 78, 42, radius=int(8*u), fill=A)
-        for i in range(3):
-            for j in range(2): E(30+i*16, 50+j*14, 38+i*16, 58+j*14, fill=W_)
-    elif name == "globe":
-        E(22, 22, 78, 78, outline=W_, width=lw); E(38, 22, 62, 78, outline=W_, width=int(4*u)); d.line([22*u, 50*u, 78*u, 50*u], fill=A, width=int(4*u))
-    elif name == "music":
-        d.line([40*u, 66*u, 40*u, 28*u], fill=W_, width=lw); d.line([40*u, 28*u, 68*u, 22*u], fill=W_, width=lw)
-        d.line([68*u, 22*u, 68*u, 58*u], fill=W_, width=lw); E(26, 58, 42, 72, fill=A); E(56, 52, 72, 66, fill=A)
-    elif name == "note":
-        R(26, 22, 74, 78, radius=int(6*u), outline=W_, width=lw)
-        for i in range(3): d.line([36*u, (40+i*12)*u, 64*u, (40+i*12)*u], fill=A if i == 0 else W_, width=int(4*u))
-    elif name == "calc":
-        R(26, 22, 74, 78, radius=int(7*u), outline=W_, width=lw); R(33, 29, 67, 42, radius=int(2*u), fill=A)
-        for i in range(3):
-            for j in range(2): E(34+i*12, 50+j*13, 40+i*12, 56+j*13, fill=W_)
-    elif name == "folder":
-        d.polygon([(22*u, 34*u), (42*u, 34*u), (48*u, 42*u), (78*u, 42*u), (78*u, 72*u), (22*u, 72*u)], fill=W_); R(22, 48, 78, 72, radius=int(4*u), fill=A)
-    elif name == "weather":
-        E(34, 26, 56, 48, fill=A); R(24, 46, 76, 70, radius=int(12*u), fill=W_); E(36, 38, 62, 62, fill=W_)
-    elif name == "play":
-        d.polygon([(32*u, 24*u), (32*u, 76*u), (76*u, 50*u)], fill=W_); d.polygon([(32*u, 24*u), (52*u, 50*u), (32*u, 76*u)], fill=A)
-    elif name == "map":
-        d.polygon([(50*u, 78*u), (30*u, 46*u), (36*u, 28*u), (64*u, 28*u), (70*u, 46*u)], fill=W_); E(43, 36, 57, 50, fill=A)
-    elif name == "mail":
-        R(20, 30, 80, 70, radius=int(7*u), outline=W_, width=lw); d.line([22*u, 34*u, 50*u, 54*u, 78*u, 34*u], fill=A, width=lw)
-    elif name == "video":
-        R(20, 32, 80, 68, radius=int(8*u), outline=W_, width=lw); d.polygon([(44*u, 40*u), (44*u, 60*u), (62*u, 50*u)], fill=A)
-    elif name == "chat":
-        E(22, 24, 78, 72, fill=W_); d.polygon([(30*u, 66*u), (28*u, 80*u), (46*u, 70*u)], fill=W_)
-        for i in range(3): E(36+i*10, 44, 42+i*10, 50, fill=A)
-    elif name == "shield":
-        d.polygon([(50*u, 22*u), (76*u, 32*u), (72*u, 62*u), (50*u, 78*u), (28*u, 62*u), (24*u, 32*u)], outline=W_, width=lw)
-        d.line([38*u, 50*u, 47*u, 60*u, 64*u, 40*u], fill=A, width=lw)
-    elif name == "brush":
-        d.polygon([(30*u, 30*u), (72*u, 30*u), (72*u, 54*u), (30*u, 54*u)], fill=W_); d.rectangle([44*u, 54*u, 56*u, 76*u], fill=A)
-    elif name == "store":
-        d.polygon([(24*u, 40*u), (30*u, 26*u), (70*u, 26*u), (76*u, 40*u)], fill=A); R(26, 40, 74, 76, radius=int(4*u), outline=W_, width=lw)
-    elif name == "face":
-        R(22, 22, 78, 78, radius=int(10*u), fill=W_); d.rectangle([46*u, 40*u, 56*u, 78*u], fill=A); d.rectangle([46*u, 40*u, 64*u, 48*u], fill=A)
-    elif name == "yt":
-        R(18, 30, 82, 70, radius=int(14*u), fill=A); d.polygon([(43*u, 40*u), (43*u, 60*u), (60*u, 50*u)], fill=(20, 20, 20, 255))
+def finish(im, n, sc):
+    """flat gloss (hard-edged, no gradient) + thin glass rim, clipped to the circle"""
+    mask = Image.new("L", (n, n), 0); ImageDraw.Draw(mask).ellipse([0, 0, n-1, n-1], fill=255)
+    gl = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    ImageDraw.Draw(gl).polygon([(0, 0), (n*.70, 0), (0, n*.70)], fill=(255, 255, 255, 34))
+    im = Image.alpha_composite(im, Image.composite(gl, Image.new("RGBA", (n, n)), mask))
+    ImageDraw.Draw(im).ellipse([sc, sc, n-1-sc, n-1-sc], outline=(255, 255, 255, 170), width=2*sc)
+    return im
 
-ICONS = {  # package -> (glyph, accent)
- "com.android.contacts": ("phone", PEACH), "com.android.mms": ("msg", SKY), "com.android.camera": ("camera", PEACH),
- "com.miui.gallery": ("gallery", SKY), "com.android.settings": ("gear", SKY), "com.android.deskclock": ("clock", PEACH),
- "com.android.calendar": ("cal", PEACH), "com.android.browser": ("globe", SKY), "com.android.chrome": ("globe", PEACH),
- "com.miui.player": ("music", PEACH), "com.miui.notes": ("note", PEACH), "com.miui.calculator": ("calc", SKY),
- "com.mi.android.globalFileexplorer": ("folder", PEACH), "com.android.fileexplorer": ("folder", PEACH),
- "com.miui.weather2": ("weather", PEACH), "com.android.vending": ("play", SKY),
- "com.google.android.apps.maps": ("map", PEACH), "com.google.android.gm": ("mail", PEACH),
- "com.miui.videoplayer": ("video", SKY), "com.miui.video": ("video", SKY), "com.google.android.youtube": ("yt", PEACH),
- "com.whatsapp": ("chat", SKY), "jp.naver.line.android": ("chat", PEACH), "com.facebook.orca": ("chat", SKY),
- "com.facebook.katana": ("face", SKY), "com.miui.securitycenter": ("shield", SKY), "com.android.thememanager": ("brush", PEACH),
- "com.xiaomi.market": ("store", PEACH),
-}
-def make_icon(g, accent):
-    im, sc, n = glass_base(accent); glyph(ImageDraw.Draw(im), g, n, accent)
-    return im.resize((S, S), Image.LANCZOS)
+def draw(name):
+    BG = {"phone": GREEN, "msg": BLUE, "camera": (69, 90, 100), "photos": (255, 255, 255), "settings": (96, 125, 139),
+          "clock": (57, 73, 171), "cal": (255, 255, 255), "chrome": (255, 255, 255), "browser": (255, 109, 0),
+          "music": (255, 87, 34), "notes": (251, 192, 45), "calc": (0, 137, 123), "files": BLUE,
+          "weather": (41, 182, 246), "play": (255, 255, 255), "maps": (255, 255, 255), "gmail": (255, 255, 255),
+          "video": (255, 112, 67), "yt": (255, 255, 255), "wa": (37, 211, 102), "line": (6, 199, 85),
+          "msgr": (0, 132, 255), "fb": (24, 119, 242), "sec": (67, 160, 71), "theme": (126, 87, 194), "store": (255, 105, 0)}[name]
+    im, sc, n = disc(BG); d = ImageDraw.Draw(im); u = n / 100.0; Wh = (255, 255, 255, 255)
+    E  = lambda x0, y0, x1, y1, **k: d.ellipse([x0*u, y0*u, x1*u, y1*u], **k)
+    R  = lambda x0, y0, x1, y1, r, **k: d.rounded_rectangle([x0*u, y0*u, x1*u, y1*u], int(r*u), **k)
+    P  = lambda pts, **k: d.polygon([(x*u, y*u) for x, y in pts], **k)
+    L  = lambda pts, w, c=Wh: d.line([(x*u, y*u) for x, y in pts], fill=c, width=int(w*u), joint="curve")
+    T  = lambda x, y, t, sz, c, b=True: d.text((x*u, y*u), t, font=font(int(sz*u), b), fill=c, anchor="mm")
+    def handset(cx, cy, r, w, c=Wh):
+        pts = [(cx + r*np.cos(np.deg2rad(t)), cy + r*np.sin(np.deg2rad(t))) for t in range(90, 181, 3)]
+        L(pts, w, c)
+        for (px, py), (a, b) in ((pts[-1], (w*1.5, w)), (pts[0], (w, w*1.5))):
+            R(px-a/2, py-b/2, px+a/2, py+b/2, w*.35, fill=c)
+    if name == "phone": handset(70, 30, 38, 13)
+    elif name == "msg":
+        R(20, 24, 80, 64, 14, fill=Wh); P([(32, 60), (30, 78), (50, 62)], fill=Wh)
+        for i in range(3): E(34+i*12, 40, 42+i*12, 48, fill=BG)
+    elif name == "camera":
+        R(18, 32, 82, 74, 10, fill=Wh); R(34, 24, 52, 36, 4, fill=Wh); E(33, 38, 67, 72, fill=BG); E(39, 44, 61, 66, fill=Wh); E(45, 50, 55, 60, fill=(66, 133, 244, 255))
+    elif name == "photos":
+        for (x, y, c) in ((50, 34, RED), (66, 50, YELLOW), (50, 66, GREEN), (34, 50, BLUE)): E(x-16, y-16, x+16, y+16, fill=c + (255,))
+        E(42, 42, 58, 58, fill=Wh)
+    elif name == "settings":
+        for a in range(0, 360, 45):
+            v = np.deg2rad(a); L([(50+20*np.cos(v), 50+20*np.sin(v)), (50+32*np.cos(v), 50+32*np.sin(v))], 11)
+        E(24, 24, 76, 76, fill=Wh); E(38, 38, 62, 62, fill=BG)
+    elif name == "clock":
+        E(20, 20, 80, 80, fill=Wh); L([(50, 50), (50, 30)], 6, BG + (255,)); L([(50, 50), (64, 58)], 6, BG + (255,))
+    elif name == "cal":
+        d.chord([0, 0, n-1, n-1], 203.6, 336.4, fill=BLUE + (255,))      # blue header = top 30% of the disc
+        T(50, 17, "JAN", 13, Wh); T(50, 63, "31", 38, BLUE + (255,))
+    elif name == "chrome":
+        d.pieslice([14*u, 14*u, 86*u, 86*u], 210, 330, fill=RED + (255,)); d.pieslice([14*u, 14*u, 86*u, 86*u], 330, 450, fill=YELLOW + (255,)); d.pieslice([14*u, 14*u, 86*u, 86*u], 90, 210, fill=GREEN + (255,))
+        E(32, 32, 68, 68, fill=Wh); E(38, 38, 62, 62, fill=BLUE + (255,))
+    elif name == "browser":
+        E(22, 22, 78, 78, outline=Wh, width=int(5*u)); E(38, 22, 62, 78, outline=Wh, width=int(4*u)); L([(22, 50), (78, 50)], 4)
+    elif name == "music":
+        L([(42, 66), (42, 28)], 6); L([(42, 28), (70, 22)], 6); L([(70, 22), (70, 58)], 6); E(28, 58, 46, 74, fill=Wh); E(56, 52, 74, 68, fill=Wh)
+    elif name == "notes":
+        R(26, 20, 74, 80, 6, fill=Wh)
+        for i in range(3): L([(34, 38+i*12), (66, 38+i*12)], 4, BG + (255,))
+    elif name == "calc":
+        L([(30, 34), (46, 34)], 5); L([(38, 26), (38, 42)], 5); L([(56, 34), (72, 34)], 5)
+        L([(30, 66), (46, 66)], 5); L([(56, 58), (72, 74)], 5); L([(56, 74), (72, 58)], 5)
+    elif name == "files":
+        P([(22, 32), (42, 32), (48, 40), (78, 40), (78, 72), (22, 72)], fill=Wh)
+    elif name == "weather":
+        E(28, 22, 54, 48, fill=(255, 213, 79, 255)); R(22, 44, 78, 72, 14, fill=Wh); E(36, 34, 64, 62, fill=Wh)
+    elif name == "play":
+        A, B, C, G = (30, 22), (30, 78), (78, 50), (48, 50)
+        P([A, G, B], fill=(0, 160, 255, 255)); P([A, C, G], fill=GREEN + (255,)); P([B, G, C], fill=RED + (255,)); P([(62, 41), (78, 50), (62, 59)], fill=YELLOW + (255,))
+    elif name == "maps":
+        P([(50, 80), (31, 48), (36, 26), (64, 26), (69, 48)], fill=RED + (255,)); E(41, 33, 59, 51, fill=Wh)
+    elif name == "gmail":
+        L([(22, 68), (22, 34), (50, 56), (78, 34), (78, 68)], 9, RED + (255,))
+    elif name == "video":
+        E(24, 24, 76, 76, outline=Wh, width=int(5*u)); P([(44, 38), (44, 62), (64, 50)], fill=Wh)
+    elif name == "yt":
+        R(14, 28, 86, 72, 16, fill=RED + (255,)); P([(43, 38), (43, 62), (63, 50)], fill=Wh)
+    elif name == "wa":
+        E(20, 20, 80, 80, outline=Wh, width=int(6*u)); P([(22, 80), (26, 62), (38, 74)], fill=Wh); handset(54, 42, 18, 8)
+    elif name == "line":
+        R(14, 22, 86, 70, 22, fill=Wh); P([(40, 66), (44, 82), (56, 68)], fill=Wh); T(50, 47, "LINE", 17, BG + (255,))
+    elif name == "msgr":
+        E(18, 18, 82, 78, fill=Wh); P([(28, 76), (26, 88), (44, 78)], fill=Wh); P([(26, 56), (46, 36), (54, 48), (74, 36), (54, 62), (46, 50)], fill=BG + (255,))
+    elif name == "fb": T(56, 56, "f", 100, Wh)
+    elif name == "sec":
+        P([(50, 20), (78, 30), (74, 62), (50, 80), (26, 62), (22, 30)], fill=Wh); L([(38, 50), (47, 60), (64, 40)], 7, BG + (255,))
+    elif name == "theme":
+        E(20, 20, 80, 80, fill=Wh)
+        for (x, y, c) in ((38, 38, RED), (58, 38, YELLOW), (38, 58, GREEN), (58, 58, BLUE)): E(x-6, y-6, x+6, y+6, fill=c + (255,))
+    elif name == "store":
+        R(24, 36, 76, 78, 8, fill=Wh); d.arc([36*u, 20*u, 64*u, 52*u], 180, 360, fill=Wh, width=int(6*u)); E(40, 52, 48, 60, fill=BG); E(52, 52, 60, 60, fill=BG)
+    return finish(im, n, sc).resize((S, S), Image.LANCZOS)
+
+ICONS = {"com.android.contacts": "phone", "com.android.mms": "msg", "com.android.camera": "camera", "com.miui.gallery": "photos",
+ "com.android.settings": "settings", "com.android.deskclock": "clock", "com.android.calendar": "cal", "com.android.browser": "browser",
+ "com.android.chrome": "chrome", "com.miui.player": "music", "com.miui.notes": "notes", "com.miui.calculator": "calc",
+ "com.mi.android.globalFileexplorer": "files", "com.android.fileexplorer": "files", "com.miui.weather2": "weather",
+ "com.android.vending": "play", "com.google.android.apps.maps": "maps", "com.google.android.gm": "gmail",
+ "com.miui.videoplayer": "video", "com.miui.video": "video", "com.google.android.youtube": "yt", "com.whatsapp": "wa",
+ "jp.naver.line.android": "line", "com.facebook.orca": "msgr", "com.facebook.katana": "fb", "com.miui.securitycenter": "sec",
+ "com.android.thememanager": "theme", "com.xiaomi.market": "store"}
+def make_icon(g): return draw(g)
 
 # ---------- previews ----------
 def mock_home(wall, icons):
@@ -165,20 +144,19 @@ def mock_home(wall, icons):
         im.alpha_composite(icons[p].resize((170, 170), Image.LANCZOS), (118 + i*265, H-340))
     return im.convert("RGB")
 
-def glass_card(im, box, title, body, accent):
+def glass_card(im, box, title, body, icon):
     x0, y0, x1, y1 = box; ov = Image.new("RGBA", im.size, (0,0,0,0)); d = ImageDraw.Draw(ov)
     d.rounded_rectangle(box, 56, fill=(255,255,255,30), outline=(255,255,255,140), width=3)
-    d.rounded_rectangle([x0+30, y0+34, x0+110, y0+114], 22, fill=accent+(255,))
     d.text((x0+140, y0+56), title, font=font(38, True), fill=WHITE); d.text((x0+140, y0+112), body, font=font(32), fill=(255,255,255,190))
-    im.alpha_composite(ov)
+    im.alpha_composite(ov); im.alpha_composite(icon.resize((90, 90), Image.LANCZOS), (x0+30, y0+50))
 
-def mock_lock(wall):
+def mock_lock(wall, icons):
     im = wall.convert("RGBA"); d = ImageDraw.Draw(im)
     d.text((W//2, 420), "09:41", font=font(300, True), fill=WHITE, anchor="mm")
     d.text((W//2, 600), "Friday, 11 December", font=font(48), fill=(255,255,255,210), anchor="mm")
-    glass_card(im, (70, 900, W-70, 1090), "KTC Announcement", "Welcome to Kalasin Technical College", PEACH)
-    glass_card(im, (70, 1120, W-70, 1310), "Messages", "Your class schedule has been updated", SKY)
-    glass_card(im, (70, 1340, W-70, 1530), "Calendar", "Open house starts 10:00", PEACH)
+    glass_card(im, (70, 900, W-70, 1090), "KTC Announcement", "Welcome to Kalasin Technical College", icons["com.android.browser"])
+    glass_card(im, (70, 1120, W-70, 1310), "Messages", "Your class schedule has been updated", icons["com.android.mms"])
+    glass_card(im, (70, 1340, W-70, 1530), "Calendar", "Open house starts 10:00", icons["com.android.calendar"])
     return im.convert("RGB")
 
 # ---------- build ----------
@@ -187,13 +165,13 @@ for p in ("wallpaper", "preview"): os.makedirs(f"{PKG}/{p}")
 home, lock = wallpaper(), wallpaper(True)
 home.save(f"{PKG}/wallpaper/default_wallpaper.jpg", quality=96); lock.save(f"{PKG}/wallpaper/default_lock_wallpaper.jpg", quality=96)
 
-icons = {p: make_icon(*v) for p, v in ICONS.items()}
+icons = {p: make_icon(g) for p, g in ICONS.items()}
 icon_dir = f"{HERE}/_icons/res/drawable-xxhdpi"; shutil.rmtree(f"{HERE}/_icons", ignore_errors=True); os.makedirs(icon_dir)
 for p, im in icons.items(): im.save(f"{icon_dir}/{p}.png")
 # MIUI icon-pack helper layers: transparent border/pattern, rounded mask for apps without a custom icon
 Image.new("RGBA", (S, S), (0,0,0,0)).save(f"{icon_dir}/icon_border.png")
 Image.new("RGBA", (S, S), (0,0,0,0)).save(f"{icon_dir}/icon_pattern.png")
-m = Image.new("RGBA", (S*4, S*4), (0,0,0,0)); ImageDraw.Draw(m).rounded_rectangle([0,0,S*4-1,S*4-1], int(S*4*.26), fill=(255,255,255,255))
+m = Image.new("RGBA", (S*4, S*4), (0,0,0,0)); ImageDraw.Draw(m).ellipse([0,0,S*4-1,S*4-1], fill=(255,255,255,255))
 m.resize((S, S), Image.LANCZOS).save(f"{icon_dir}/icon_mask.png")
 open(f"{HERE}/_icons/transform_config.xml", "w").write('<?xml version="1.0" encoding="utf-8"?>\n<IconTransform><Config name="scale" value="0.98"/></IconTransform>\n')
 with zipfile.ZipFile(f"{PKG}/icons", "w", zipfile.ZIP_DEFLATED) as z:    # module files are extension-less zips
@@ -201,7 +179,7 @@ with zipfile.ZipFile(f"{PKG}/icons", "w", zipfile.ZIP_DEFLATED) as z:    # modul
         for f in fs: z.write(os.path.join(r, f), os.path.relpath(os.path.join(r, f), f"{HERE}/_icons"))
 shutil.rmtree(f"{HERE}/_icons")
 
-hm, lk = mock_home(home, icons), mock_lock(lock)
+hm, lk = mock_home(home, icons), mock_lock(lock, icons)
 sm = lambda i: i.resize((int(W*.3), int(H*.3)), Image.LANCZOS)
 sm(hm).save(f"{PKG}/preview/preview_launcher_0.jpg", quality=92); sm(hm).save(f"{PKG}/preview/preview_cover_0.jpg", quality=92)
 sm(lk).save(f"{PKG}/preview/preview_lockscreen_0.jpg", quality=92)
@@ -214,7 +192,7 @@ open(f"{PKG}/description.xml", "w", encoding="utf-8").write("""<?xml version="1.
   <designer>KTC</designer>
   <version>1.0</version>
   <uiVersion>15</uiVersion>
-  <description>Pure-black AMOLED, white text, Aero Glass Flat icons, Praewa pattern - Kalasin Technical College</description>
+  <description>Pure-black AMOLED, white text, Pixel-style Aero Glass Flat icons - Kalasin Technical College</description>
 </theme>
 """)
 out = f"{HERE}/KTC_BlackGlass_Mi15.mtz"
