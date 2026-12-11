@@ -18,8 +18,8 @@ def mesh(w, h, seed, flip=False):
         d = ((xx - cx*w)**2 + (yy - cy*h)**2) / (r*h)**2; k = (s*np.exp(-d*1.6))[..., None]; img = img*(1-k) + np.array(col, np.float32)*k
     img += np.random.default_rng(seed).normal(0, .8, img.shape); return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
 
-def shadowed_icon(g, size=192):
-    ic = icon(g).resize((164, 164), Image.LANCZOS); cv = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+def shadowed_icon(g, size=192, img=None):
+    ic = (img if img is not None else icon(g)).resize((164, 164), Image.LANCZOS); cv = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     avg = tuple(int(v) for v in np.asarray(ic.convert("RGB").resize((1, 1), Image.BOX))[0, 0])
     sh = Image.new("RGBA", (size, size), (0, 0, 0, 0)); a = ic.split()[3].point(lambda v: int(v*.5)); sh.paste(Image.new("RGBA", ic.size, avg+(255,)), (14, 24), a)
     cv.alpha_composite(sh.filter(ImageFilter.GaussianBlur(7))); cv.alpha_composite(ic, (14, 10)); return cv
@@ -32,6 +32,18 @@ home, lock = mesh(W, H, 1), mesh(W, H, 2, True); home.save(f"{OUT}/wallpaper/def
 idir = f"{HERE}/_icons_g/res/drawable-xxhdpi"; shutil.rmtree(f"{HERE}/_icons_g", ignore_errors=True); os.makedirs(idir)
 made = {g: shadowed_icon(g) for g in set(ICONS.values())}
 for pkg, g in ICONS.items(): made[g].save(f"{idir}/{pkg}.png")
+# ---- icon pack: many extra apps (+ user's own package->icon map in custom_map.json) ----
+import icon_pack as IP
+PM = dict(IP.PACK_PKGS)
+if os.path.exists(f"{HERE}/custom_map.json"): PM.update({k: v for k, v in json.load(open(f"{HERE}/custom_map.json")).items() if not k.startswith("_")})
+pk = {k: shadowed_icon(k, img=IP.pack_icon(k)) for k in IP.SPEC}
+for k, im in pk.items(): made["pk_" + k] = im
+for pkg, k in PM.items():
+    if k in pk: pk[k].save(f"{idir}/{pkg}.png")
+    elif k in made: made[k].save(f"{idir}/{pkg}.png")
+    else: print("unknown icon key", k, "for", pkg)
+os.makedirs(f"{HERE}/icon_pack_png", exist_ok=True)
+for k, im in pk.items(): im.save(f"{HERE}/icon_pack_png/{k}.png")
 Image.new("RGBA", (192, 192), (0, 0, 0, 0)).save(f"{idir}/icon_border.png"); Image.new("RGBA", (192, 192), (0, 0, 0, 0)).save(f"{idir}/icon_pattern.png")
 m = Image.new("RGBA", (768, 768), (0, 0, 0, 0)); ImageDraw.Draw(m).rounded_rectangle([24, 24, 743, 743], 200, fill=(255, 255, 255, 255)); m.resize((192, 192), Image.LANCZOS).save(f"{idir}/icon_mask.png")
 open(f"{HERE}/_icons_g/transform_config.xml", "w").write('<?xml version="1.0" encoding="utf-8"?>\n<IconTransform><Config name="scale" value="0.98"/></IconTransform>\n')

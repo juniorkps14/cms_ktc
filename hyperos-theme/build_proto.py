@@ -8,7 +8,12 @@ def uri(im, s):
     b = io.BytesIO(); im.resize((s, s), Image.LANCZOS).save(b, "PNG"); return "data:image/png;base64," + base64.b64encode(b.getvalue()).decode()
 APPS = ["phone","msg","camera","photos","settings","clock","cal","chrome","music","notes","calc","files","weather","play","maps","gmail"]
 COL = {"phone":"#34a853","msg":"#1a73e8","camera":"#455a64","photos":"#fbbc04","settings":"#607d8b","clock":"#3949ab","cal":"#1a73e8","chrome":"#ea4335","music":"#ff5722","notes":"#fbc02d","calc":"#00897b","files":"#1a73e8","weather":"#29b6f6","play":"#00a0ff","maps":"#ea4335","gmail":"#ea4335"}
-icons = {g: uri(ns["icon"](g), 144) for g in set(APPS) | {"browser"}}
+icons = {g: uri(ns["icon"](g), 144) for g in set(APPS) | {"browser","fb","msgr","line","yt","wa"}}
+import sys; sys.path.insert(0, HERE) if 'HERE' in dir() else None
+import icon_pack as IP
+for _k in IP.SPEC: icons[_k] = uri(IP.pack_icon(_k), 144)
+for _k in IP.SPEC: COL.setdefault(_k, "#26a32e")
+for _k in ("fb","msgr","line","yt","wa"): COL.setdefault(_k, "#26a32e")
 TOG = ["bt","flash","rot","plane","pin","moon","batt","hot","eye","lock","turbo","vib","nfc","rec","dark","sync","cast","mute","timer","shot","auto","share","wallet","qr"]
 REM = {"flash","batt","turbo","hot","rec","cast","timer"}      # temporary modes -> also nudge when left on
 ON = {"bt","rot","pin","vib","flash","batt","turbo","nfc","sync"}
@@ -75,16 +80,16 @@ def _fold(names, label):
     inner = "".join(f'<img src="{icons[n]}">' for n in names)
     return f'<button class="hi"><span class="fold">{inner}</span><em>{label}</em></button>'
 def _app(g, label): return f'<button class="hi"><span class="ic" style="--c:{COL[g]};background-image:url({icons[g]})"></span><em>{label}</em></button>'
-F = [["maps","gmail","play","files"],["calc","clock","notes","cal"],["chrome","music","photos"],["msg","weather","files","play"],["gmail","maps"]]
+F = [["gdocs","drive","keep","gsheets"],["calc","compass","recorder","cleaner"],["telegram","discord","reddit"],["kplus","scb","wallet","money"],["shopee","lazada","grab","line_man"],["netflix","spotify","ytmusic","twitch"]]
 lab = ["Productivity","Tools","Folder","Folder","Action","Tools","Finance","Food & Drink","Social","Lifestyle","Folder","Tools","Folder","Social","Shopping"]
 home_rows = "".join(_fold(F[i % len(F)] + (["settings","camera","photos","music"][:max(0, 4-len(F[i % len(F)]))] if i % 3 == 0 else []), lab[i]) for i in range(15))
-home_rows += _fold(["maps","gmail","files","calc","play","chrome","photos","clock","notes"], "Google") + _app("clock","Clock") + _app("notes","Notes")
-home_rows += '<div class="hi games"><span class="fold big">' + "".join(f'<img src="{icons[n]}">' for n in ["camera","music","play","photos","calc"]) + '</span><em>Games</em></div>'
+home_rows += _fold(["google","drive","gmail2","maps","lens","gemini","translate","gcal","photos"], "Google") + _app("clock","Clock") + _app("notes","Notes")
+home_rows += '<div class="hi games"><span class="fold big">' + "".join(f'<img src="{icons[n]}">' for n in ["rov","mlbb","roblox","pubg","genshin","freefire"]) + '</span><em>Games</em></div>'
 home_rows += '<div class="hi note"><span class="nt"><b>Note</b></span><em>Inspiration notes</em></div>' + _app("settings","Settings") + _app("cal","Calendar")
 home_rows += '<div class="hi lucky"><span class="lk">Lucky Dice</span><em>Lucky Dice</em></div>'
 home_rows += '<div class="hi wx"><span class="wxc"><div class="clock" id="clk">09:41</div><div class="date" id="dt"></div><div class="wxt">24&deg; <small>Mostly clear 33&deg;/22&deg;</small></div></span><em>Weather</em></div>'
-home_rows += _app("phone","YouTube") + _app("music","YT Music")
-home_rows += "".join(_app(g,l) for g,l in [("msg","Facebook"),("msgr","Messenger"),("line","LINE"),("video","TikTok"),("photos","Instagram")]) if False else "".join(_app(g,l) for g,l in [("msg","Facebook"),("chrome","Messenger"),("play","LINE"),("music","TikTok"),("photos","Instagram")])
+home_rows += _app("yt","YouTube") + _app("ytmusic","YT Music")
+home_rows += "".join(_app(g,l) for g,l in [("msg","Facebook"),("msgr","Messenger"),("line","LINE"),("video","TikTok"),("photos","Instagram")]) if False else "".join(_app(g,l) for g,l in [("fb","Facebook"),("msgr","Messenger"),("line","LINE"),("tiktok","TikTok"),("ig","Instagram")])
 home_dock = "".join(f'<button class="ic dk" style="--c:{COL[g]};background-image:url({icons[g]})"></button>' for g in ("chrome","maps","camera","phone"))
 tiles = "".join(f'<button class="t{" on" if g in ON else ""}" data-fx="spin" data-g="{g}"{" data-r=1" if g in REM else ""}><i class="g g-{g}"></i></button>' for g in TOG)
 notes = [("phone","Missed call","Mom · 2 calls","09:12"),("msg","KTC Registrar","Schedule updated: Room B204","08:40"),("cal","Open house","Starts in 30 min · Hall 1","09:30")]

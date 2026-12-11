@@ -1,0 +1,5 @@
+{
+ "_help": "Add your own apps: \"package.name\": \"icon_key\". Find packages: adb shell pm list packages -3. Keys = file names in icon_pack_png/ (without .png) or any built-in key (phone, msg, camera, chrome ...).",
+ "com.facebook.lite": "fb",
+ "com.google.android.apps.maps.go": "maps"
+}
