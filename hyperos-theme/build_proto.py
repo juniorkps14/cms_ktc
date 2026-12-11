@@ -21,6 +21,7 @@ tiles = "".join(f'<button class="t{" on" if g in ("bt","rot","pin","vib") else "
 notes = [("phone","Missed call","Mom · 2 calls","09:12"),("msg","KTC Registrar","Schedule updated: Room B204","08:40"),("cal","Open house","Starts in 30 min · Hall 1","09:30")]
 notif = "".join(f'<div class="n" style="--i:{i}"><img src="{icons[g]}"><div><b>{t}</b><span>{b}</span></div><time>{tm}</time></div>' for i, (g, t, b, tm) in enumerate(notes))
 html = f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KTC Green - motion prototype</title>
+<meta name="claude:search" content="Interactive phone-theme prototype with three screens: a home screen of app icons, a minimal notification shade and an icon-only control center. Soft green mesh-gradient background with white cards; tap tiles, drag sliders, swipe notifications away and move the pointer to tilt the phones. Resembles a Pixel or HyperOS-style launcher concept.">
 <style>
 :root{{--ink:#142d26;--mute:#5f7870;--acc:#16a362;--r:26px}}
 *{{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}}
