@@ -10,7 +10,7 @@ APPS = ["phone","msg","camera","photos","settings","clock","cal","chrome","music
 COL = {"phone":"#34a853","msg":"#1a73e8","camera":"#455a64","photos":"#fbbc04","settings":"#607d8b","clock":"#3949ab","cal":"#1a73e8","chrome":"#ea4335","music":"#ff5722","notes":"#fbc02d","calc":"#00897b","files":"#1a73e8","weather":"#29b6f6","play":"#00a0ff","maps":"#ea4335","gmail":"#ea4335"}
 icons = {g: uri(ns["icon"](g), 144) for g in set(APPS) | {"browser"}}
 TOG = ["bt","flash","rot","plane","pin","moon","batt","hot","eye","lock","turbo","vib"]
-FX = {"flash":"beam","batt":"fill","turbo":"spin","hot":"wave"}   # tiles that are normally left off -> animate while on
+FX = {"flash":"spin","batt":"spin","turbo":"spin","hot":"spin"}   # tiles that are normally left off -> animate while on
 from PIL import ImageDraw
 def book():   # friendly open-book glyph for reading mode (replaces the eye)
     from PIL import ImageDraw
@@ -34,7 +34,7 @@ mask = {g: uri(gmask(g), 96) for g in TOG + ["wifi","data"]}
 css_masks = "\n".join(f".g-{g}{{-webkit-mask-image:url({u});mask-image:url({u})}}" for g, u in mask.items())
 apps_html = "".join(f'<button class="app" style="--c:{COL[g]};--d:{i*0.05:.2f}s;background-image:url({icons[g]})" aria-label="{g}"></button>' for i, g in enumerate(APPS))
 dock = "".join(f'<button class="app" style="--c:{COL[g]};background-image:url({icons[g]})"></button>' for g in ("phone","msg","chrome","camera"))
-tiles = "".join(f'<button class="t{" on" if g in ("bt","rot","pin","vib","flash","batt","turbo") else ""}"' + (f' data-fx="{FX[g]}"' if g in FX else '') + f'><i class="g g-{g}"></i></button>' for g in TOG)
+tiles = "".join(f'<button class="t{" on" if g in ("bt","rot","pin","vib","flash","batt","turbo") else ""}"' + (f' data-fx="{FX[g]}" data-g="{g}"' if g in FX else '') + f'><i class="g g-{g}"></i></button>' for g in TOG)
 notes = [("phone","Missed call","Mom · 2 calls","09:12"),("msg","KTC Registrar","Schedule updated: Room B204","08:40"),("cal","Open house","Starts in 30 min · Hall 1","09:30")]
 notif = "".join(f'<div class="n" style="--i:{i}"><img src="{icons[g]}"><div><b>{t}</b><span>{b}</span></div><time>{tm}</time></div>' for i, (g, t, b, tm) in enumerate(notes))
 html = f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KTC Green - motion prototype</title>
@@ -84,8 +84,8 @@ h1{{color:#a8dd90;font:500 14px system-ui;text-align:center;margin-bottom:6px}} 
 .t[data-fx=beam]::before{{inset:-60%;background:repeating-conic-gradient(#fff6c0b0 0 7deg,transparent 7deg 22deg);-webkit-mask-image:radial-gradient(circle,#000 8%,transparent 60%);mask-image:radial-gradient(circle,#000 8%,transparent 60%)}}
 .t[data-fx=beam].on::before{{animation:spin 8s linear infinite}}
 .t[data-fx=fill]::before{{left:0;right:0;bottom:0;height:150%;background:linear-gradient(to top,#ffe27add,#ffffff00 75%)}} .t[data-fx=fill].on::before{{animation:fillup 2.4s ease-in-out infinite}}
-.t[data-fx=spin]::before{{inset:-60%;background:conic-gradient(from 0deg,transparent 0 60%,#ffe17a 88%,#fff 100%)}} .t[data-fx=spin].on::before{{animation:spin 1.1s linear infinite}}
-.t[data-fx=spin].on::after{{inset:3px;border-radius:23px;background:var(--acc);animation:none;box-shadow:none;z-index:1}} .t[data-fx=spin].on .g{{animation:shake .32s linear infinite}}
+.t[data-fx=spin]::before{{inset:-60%;background:conic-gradient(from 0deg,transparent 0 55%,#d9a21f 72%,#ffd75a 90%,#fff3b0 100%)}} .t[data-fx=spin].on::before{{animation:spin 1.1s linear infinite}}
+.t[data-fx=spin].on::after{{inset:4px;border-radius:22px;background:var(--acc);animation:none;box-shadow:none;z-index:1}} .t[data-g=turbo].on .g{{animation:shake .32s linear infinite}}
 .t[data-fx=wave]::before,.t[data-fx=wave].on::after{{position:absolute;inset:auto;left:50%;top:50%;width:30%;height:30%;border:2px solid #ffffffcc;border-radius:50%;background:none;box-shadow:none;transform:translate(-50%,-50%) scale(.6);opacity:0}}
 .t[data-fx=wave].on::before{{animation:wave 2s ease-out infinite}} .t[data-fx=wave].on::after{{animation:wave 2s ease-out 1s infinite}}
 @keyframes spin{{to{{transform:rotate(360deg)}}}} @keyframes flick{{0%,100%{{opacity:1}}45%{{opacity:.75}}50%{{opacity:1}}58%{{opacity:.85}}}}
@@ -114,7 +114,7 @@ h1{{color:#a8dd90;font:500 14px system-ui;text-align:center;margin-bottom:6px}} 
   <button class="card wide on"><i class="g g-wifi"></i><span class="bars"><u style="height:8px"></u><u style="height:13px;animation-delay:.2s"></u><u style="height:20px;animation-delay:.4s"></u></span></button>
   <button class="card wide"><i class="g g-data"></i><span class="bars"><u style="height:8px"></u><u style="height:13px;animation-delay:.2s"></u><u style="height:20px;animation-delay:.4s"></u></span></button>
   <div class="card media"><span class="mb" data-d="-1" style="font-size:26px;color:#8aa">&#9664;</span><span class="play" id="pl"></span><span class="mb" data-d="1" style="font-size:26px;color:#8aa">&#9654;</span></div>
-  <div class="card slider"><b style="height:62%"></b></div><div class="card slider"><b style="height:40%"></b></div>{tiles}</div></div><p class="cap">Control Center: torch, saver, turbo, hotspot animate while on and nudge you after 7s</p></div>
+  <div class="card slider"><b style="height:62%"></b></div><div class="card slider"><b style="height:40%"></b></div>{tiles}</div></div><p class="cap">Control Center: a gold line runs around torch, saver, turbo, hotspot while on; they nudge you after 7s</p></div>
 </div>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
