@@ -9,7 +9,9 @@ def uri(im, s):
 APPS = ["phone","msg","camera","photos","settings","clock","cal","chrome","music","notes","calc","files","weather","play","maps","gmail"]
 COL = {"phone":"#34a853","msg":"#1a73e8","camera":"#455a64","photos":"#fbbc04","settings":"#607d8b","clock":"#3949ab","cal":"#1a73e8","chrome":"#ea4335","music":"#ff5722","notes":"#fbc02d","calc":"#00897b","files":"#1a73e8","weather":"#29b6f6","play":"#00a0ff","maps":"#ea4335","gmail":"#ea4335"}
 icons = {g: uri(ns["icon"](g), 144) for g in set(APPS) | {"browser"}}
-TOG = ["bt","flash","rot","plane","pin","moon","batt","hot","eye","lock","scan","vib"]
+TOG = ["bt","flash","rot","plane","pin","moon","batt","hot","eye","lock","turbo","vib"]
+FX = {"flash":"beam","batt":"fill","turbo":"spin","hot":"wave"}   # tiles that are normally left off -> animate while on
+from PIL import ImageDraw
 def book():   # friendly open-book glyph for reading mode (replaces the eye)
     from PIL import ImageDraw
     k = 4; c = Image.new("L", (96*k, 96*k), 0); d = ImageDraw.Draw(c); u = 96*k/100
@@ -19,7 +21,9 @@ def book():   # friendly open-book glyph for reading mode (replaces the eye)
         for i in range(3): d.line([(x(18), (38+i*11)*u), (x(40), (42+i*11)*u)], fill=0, width=int(3.2*u))
     return c.resize((96, 96), Image.LANCZOS)
 def gmask(g):
-    if g == "eye": a = book()
+    if g == "turbo":
+        c = Image.new("L", (384, 384), 0); ImageDraw.Draw(c).polygon([(x*3.84, y*3.84) for x, y in ((60,4),(20,56),(46,56),(38,96),(80,40),(54,40))], fill=255); a = c.resize((96, 96), Image.LANCZOS)
+    elif g == "eye": a = book()
     else:
         im = ns["glyph"](g, (0,0,0), (255,255,255,255), 96); w = Image.new("RGBA", im.size, (255,255,255,255)); w.alpha_composite(im); a = w.convert("L").point(lambda v: 255 - v)
     im = Image.new("RGBA", (96, 96)); bb = a.getbbox(); a = a.crop(bb)       # trim to the real shape
@@ -30,7 +34,7 @@ mask = {g: uri(gmask(g), 96) for g in TOG + ["wifi","data"]}
 css_masks = "\n".join(f".g-{g}{{-webkit-mask-image:url({u});mask-image:url({u})}}" for g, u in mask.items())
 apps_html = "".join(f'<button class="app" style="--c:{COL[g]};--d:{i*0.05:.2f}s;background-image:url({icons[g]})" aria-label="{g}"></button>' for i, g in enumerate(APPS))
 dock = "".join(f'<button class="app" style="--c:{COL[g]};background-image:url({icons[g]})"></button>' for g in ("phone","msg","chrome","camera"))
-tiles = "".join(f'<button class="t{" on" if g in ("bt","rot","pin","vib") else ""}"><i class="g g-{g}"></i></button>' for g in TOG)
+tiles = "".join(f'<button class="t{" on" if g in ("bt","rot","pin","vib","flash","batt","turbo") else ""}"' + (f' data-fx="{FX[g]}"' if g in FX else '') + f'><i class="g g-{g}"></i></button>' for g in TOG)
 notes = [("phone","Missed call","Mom · 2 calls","09:12"),("msg","KTC Registrar","Schedule updated: Room B204","08:40"),("cal","Open house","Starts in 30 min · Hall 1","09:30")]
 notif = "".join(f'<div class="n" style="--i:{i}"><img src="{icons[g]}"><div><b>{t}</b><span>{b}</span></div><time>{tm}</time></div>' for i, (g, t, b, tm) in enumerate(notes))
 html = f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KTC Green - motion prototype</title>
@@ -74,6 +78,21 @@ h1{{color:#a8dd90;font:500 14px system-ui;text-align:center;margin-bottom:6px}} 
 .ripple{{position:absolute;border-radius:50%;background:#ffffff90;transform:scale(0);animation:rip .55s ease-out forwards;pointer-events:none}} @keyframes rip{{to{{transform:scale(4);opacity:0}}}}
 .cap{{color:#a8dd90;text-align:center;font-size:12px;margin-top:10px}}
 {css_masks}
+.t .g{{position:relative;z-index:2}}
+.t[data-fx]::before{{content:'';position:absolute;pointer-events:none;opacity:0;transition:opacity .4s}} .t[data-fx].on::before{{opacity:1}}
+.t[data-fx=beam].on{{background:linear-gradient(160deg,#f7da72,#e0b030)}} .t[data-fx=beam].on .g{{background:#4a3300;animation:flick 1.7s infinite}}
+.t[data-fx=beam]::before{{inset:-60%;background:repeating-conic-gradient(#fff6c0b0 0 7deg,transparent 7deg 22deg);-webkit-mask-image:radial-gradient(circle,#000 8%,transparent 60%);mask-image:radial-gradient(circle,#000 8%,transparent 60%)}}
+.t[data-fx=beam].on::before{{animation:spin 8s linear infinite}}
+.t[data-fx=fill]::before{{left:0;right:0;bottom:0;height:150%;background:linear-gradient(to top,#ffe27add,#ffffff00 75%)}} .t[data-fx=fill].on::before{{animation:fillup 2.4s ease-in-out infinite}}
+.t[data-fx=spin]::before{{inset:-60%;background:conic-gradient(from 0deg,transparent 0 60%,#ffe17a 88%,#fff 100%)}} .t[data-fx=spin].on::before{{animation:spin 1.1s linear infinite}}
+.t[data-fx=spin].on::after{{inset:3px;border-radius:23px;background:var(--acc);animation:none;box-shadow:none;z-index:1}} .t[data-fx=spin].on .g{{animation:shake .32s linear infinite}}
+.t[data-fx=wave]::before,.t[data-fx=wave].on::after{{position:absolute;inset:auto;left:50%;top:50%;width:30%;height:30%;border:2px solid #ffffffcc;border-radius:50%;background:none;box-shadow:none;transform:translate(-50%,-50%) scale(.6);opacity:0}}
+.t[data-fx=wave].on::before{{animation:wave 2s ease-out infinite}} .t[data-fx=wave].on::after{{animation:wave 2s ease-out 1s infinite}}
+@keyframes spin{{to{{transform:rotate(360deg)}}}} @keyframes flick{{0%,100%{{opacity:1}}45%{{opacity:.75}}50%{{opacity:1}}58%{{opacity:.85}}}}
+@keyframes fillup{{from{{transform:translateY(100%)}}to{{transform:translateY(-40%)}}}} @keyframes shake{{25%{{transform:translateX(-1.3px) rotate(-4deg)}}75%{{transform:translateX(1.3px) rotate(4deg)}}}}
+@keyframes wave{{0%{{transform:translate(-50%,-50%) scale(.6);opacity:.9}}100%{{transform:translate(-50%,-50%) scale(4.2);opacity:0}}}}
+.t.on.long{{animation:remind 3.4s ease-in-out infinite}}
+@keyframes remind{{0%,64%,100%{{transform:none;box-shadow:0 10px 24px -6px #26a32ecc,0 0 0 0 #e3b93c00}} 66%{{box-shadow:0 10px 24px -6px #26a32ecc,0 0 0 0 #e3b93ccc}} 70%{{transform:rotate(-6deg) scale(1.06)}} 75%{{transform:rotate(6deg) scale(1.06)}} 80%{{transform:rotate(-4deg)}} 85%{{transform:rotate(3deg)}} 90%{{transform:none}} 96%{{box-shadow:0 10px 24px -6px #26a32ecc,0 0 0 14px #e3b93c00}}}}
 .cc>*{{animation:rise .6s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0)*.045s)}}
 .t:hover,.wide:hover{{transform:translateY(-3px)}} .t.on::after,.wide.on::after{{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;animation:breathe 2.6s ease-in-out infinite alternate}}
 @keyframes breathe{{from{{box-shadow:inset 0 0 0 0 #ffffff00}}to{{box-shadow:inset 0 0 16px 2px #ffffff55}}}}
@@ -95,7 +114,7 @@ h1{{color:#a8dd90;font:500 14px system-ui;text-align:center;margin-bottom:6px}} 
   <button class="card wide on"><i class="g g-wifi"></i><span class="bars"><u style="height:8px"></u><u style="height:13px;animation-delay:.2s"></u><u style="height:20px;animation-delay:.4s"></u></span></button>
   <button class="card wide"><i class="g g-data"></i><span class="bars"><u style="height:8px"></u><u style="height:13px;animation-delay:.2s"></u><u style="height:20px;animation-delay:.4s"></u></span></button>
   <div class="card media"><span class="mb" data-d="-1" style="font-size:26px;color:#8aa">&#9664;</span><span class="play" id="pl"></span><span class="mb" data-d="1" style="font-size:26px;color:#8aa">&#9654;</span></div>
-  <div class="card slider"><b style="height:62%"></b></div><div class="card slider"><b style="height:40%"></b></div>{tiles}</div></div><p class="cap">Control Center: ripple, glow, drag sliders</p></div>
+  <div class="card slider"><b style="height:62%"></b></div><div class="card slider"><b style="height:40%"></b></div>{tiles}</div></div><p class="cap">Control Center: torch, saver, turbo, hotspot animate while on and nudge you after 7s</p></div>
 </div>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -104,7 +123,9 @@ $$('.phone').forEach(p=>{{p.addEventListener('pointermove',e=>{{const r=p.getBou
 function ripple(el,e){{const r=el.getBoundingClientRect(),s=Math.max(r.width,r.height)/2,i=document.createElement('span');i.className='ripple';i.style.cssText=`width:${{s}}px;height:${{s}}px;left:${{e.clientX-r.left-s/2}}px;top:${{e.clientY-r.top-s/2}}px`;el.appendChild(i);setTimeout(()=>i.remove(),600)}}
 function replay(el,c){{el.classList.remove(c);void el.offsetWidth;el.classList.add(c);el.addEventListener('animationend',ev=>{{if(ev.target===el)el.classList.remove(c)}},{{once:true}})}}
 $$('.cc>*').forEach((e,i)=>e.style.setProperty('--i',i));
-$$('.t,.wide').forEach(t=>t.addEventListener('click',e=>{{ripple(t,e);t.classList.toggle('on');replay(t,'pop')}}));
+const timers=new Map();function arm(t){{clearTimeout(timers.get(t));t.classList.remove('long');if(t.classList.contains('on'))timers.set(t,setTimeout(()=>t.classList.add('long'),7000))}}
+$$('.t[data-fx]').forEach(arm);
+$$('.t,.wide').forEach(t=>t.addEventListener('click',e=>{{ripple(t,e);t.classList.toggle('on');replay(t,'pop');if(t.dataset.fx)arm(t)}}));
 $$('.app').forEach(a=>a.addEventListener('click',()=>replay(a,'boing')));
 $$('.mb').forEach(m=>m.addEventListener('click',()=>{{const c=m.dataset.d<0?'nl':'nr';m.classList.remove(c);void m.offsetWidth;m.classList.add(c)}}));
 $('#q').addEventListener('click',()=>replay($('#q'),'pop'));
