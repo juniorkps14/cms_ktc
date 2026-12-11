@@ -12,7 +12,10 @@ icons = {g: uri(ns["icon"](g), 144) for g in set(APPS) | {"browser"}}
 TOG = ["bt","flash","rot","plane","pin","moon","batt","hot","eye","lock","scan","vib"]
 def gmask(g):
     im = ns["glyph"](g, (0,0,0), (255,255,255,255), 96); w = Image.new("RGBA", im.size, (255,255,255,255)); w.alpha_composite(im)
-    out = Image.new("RGBA", im.size, (0,0,0,255)); out.putalpha(w.convert("L").point(lambda v: 255 - v)); return out
+    a = w.convert("L").point(lambda v: 255 - v); bb = a.getbbox(); a = a.crop(bb)       # trim to the real shape
+    k = 72 / max(a.size); a = a.resize((max(1, round(a.width*k)), max(1, round(a.height*k))), Image.LANCZOS)   # same optical size for all
+    cv = Image.new("L", im.size, 0); cv.paste(a, ((im.width-a.width)//2, (im.height-a.height)//2))
+    out = Image.new("RGBA", im.size, (0,0,0,255)); out.putalpha(cv); return out
 mask = {g: uri(gmask(g), 96) for g in TOG + ["wifi","data"]}
 css_masks = "\n".join(f".g-{g}{{-webkit-mask-image:url({u});mask-image:url({u})}}" for g, u in mask.items())
 apps_html = "".join(f'<button class="app" style="--c:{COL[g]};--d:{i*0.05:.2f}s;background-image:url({icons[g]})" aria-label="{g}"></button>' for i, g in enumerate(APPS))
@@ -55,8 +58,8 @@ h1{{color:#9fd8bc;font:500 14px system-ui;text-align:center;margin-bottom:6px}} 
 .slider{{height:180px;position:relative;touch-action:none;cursor:ns-resize}} .slider b{{position:absolute;left:0;right:0;bottom:0;height:60%;background:linear-gradient(to top,#087a47 0%,#16a362 45%,#5fd49a 80%,#b9f3d6 100%);background-size:100% 180px;background-position:bottom;transition:height .05s}} .slider b::after{{content:'';position:absolute;left:18%;right:18%;top:8px;height:5px;border-radius:3px;background:#ffffffcc}}
 .t{{aspect-ratio:1;border:0;border-radius:var(--r);background:#fffffff0;box-shadow:0 8px 20px -8px #1e6e5088;position:relative;overflow:hidden;cursor:pointer;transition:transform .15s,background .25s,box-shadow .25s}}
 .t:active{{transform:scale(.86)}} .t.on{{background:var(--acc);box-shadow:0 10px 24px -6px #16a362cc}}
-.g{{display:block;width:44%;height:44%;margin:auto;background:var(--ink);-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;transition:background .25s}}
-.on .g{{background:#fff}} .wide .g{{width:30px;height:30px;margin:0}} .wide .bars{{display:flex;gap:3px;align-items:flex-end;height:22px}} .bars u{{width:5px;border-radius:2px;background:currentColor;animation:bar 1.6s ease-in-out infinite alternate}}
+.g{{display:block;width:60%;height:60%;margin:auto;background:var(--ink);-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;transition:background .25s}}
+.on .g{{background:#fff}} .wide .g{{width:38px;height:38px;margin:0}} .wide .bars{{display:flex;gap:3px;align-items:flex-end;height:22px}} .bars u{{width:5px;border-radius:2px;background:currentColor;animation:bar 1.6s ease-in-out infinite alternate}}
 .wide.on{{color:#fff}} @keyframes bar{{to{{opacity:.35}}}} .play{{width:0;height:0;border-left:28px solid var(--ink);border-top:18px solid transparent;border-bottom:18px solid transparent;transition:.2s}} .play.pause{{width:28px;height:36px;border:0;background:linear-gradient(90deg,var(--ink) 38%,transparent 38% 62%,var(--ink) 62%)}}
 .ripple{{position:absolute;border-radius:50%;background:#ffffff90;transform:scale(0);animation:rip .55s ease-out forwards;pointer-events:none}} @keyframes rip{{to{{transform:scale(4);opacity:0}}}}
 .cap{{color:#9fd8bc;text-align:center;font-size:12px;margin-top:10px}}
