@@ -70,6 +70,22 @@ mask = {g: uri(gmask(g), 96) for g in TOG + ["wifi","data"]}
 css_masks = "\n".join(f".g-{g}{{-webkit-mask-image:url({u});mask-image:url({u})}}" for g, u in mask.items())
 apps_html = "".join(f'<button class="app" style="--c:{COL[g]};--d:{i*0.05:.2f}s;background-image:url({icons[g]})" aria-label="{g}"></button>' for i, g in enumerate(APPS))
 dock = "".join(f'<button class="app" style="--c:{COL[g]};background-image:url({icons[g]})"></button>' for g in ("phone","msg","chrome","camera"))
+
+def _fold(names, label):
+    inner = "".join(f'<img src="{icons[n]}">' for n in names)
+    return f'<button class="hi"><span class="fold">{inner}</span><em>{label}</em></button>'
+def _app(g, label): return f'<button class="hi"><span class="ic" style="--c:{COL[g]};background-image:url({icons[g]})"></span><em>{label}</em></button>'
+F = [["maps","gmail","play","files"],["calc","clock","notes","cal"],["chrome","music","photos"],["msg","weather","files","play"],["gmail","maps"]]
+lab = ["Productivity","Tools","Folder","Folder","Action","Tools","Finance","Food & Drink","Social","Lifestyle","Folder","Tools","Folder","Social","Shopping"]
+home_rows = "".join(_fold(F[i % len(F)] + (["settings","camera","photos","music"][:max(0, 4-len(F[i % len(F)]))] if i % 3 == 0 else []), lab[i]) for i in range(15))
+home_rows += _fold(["maps","gmail","files","calc","play","chrome","photos","clock","notes"], "Google") + _app("clock","Clock") + _app("notes","Notes")
+home_rows += '<div class="hi games"><span class="fold big">' + "".join(f'<img src="{icons[n]}">' for n in ["camera","music","play","photos","calc"]) + '</span><em>Games</em></div>'
+home_rows += '<div class="hi note"><span class="nt"><b>Note</b></span><em>Inspiration notes</em></div>' + _app("settings","Settings") + _app("cal","Calendar")
+home_rows += '<div class="hi lucky"><span class="lk">Lucky Dice</span><em>Lucky Dice</em></div>'
+home_rows += '<div class="hi wx"><span class="wxc"><div class="clock" id="clk">09:41</div><div class="date" id="dt"></div><div class="wxt">24&deg; <small>Mostly clear 33&deg;/22&deg;</small></div></span><em>Weather</em></div>'
+home_rows += _app("phone","YouTube") + _app("music","YT Music")
+home_rows += "".join(_app(g,l) for g,l in [("msg","Facebook"),("msgr","Messenger"),("line","LINE"),("video","TikTok"),("photos","Instagram")]) if False else "".join(_app(g,l) for g,l in [("msg","Facebook"),("chrome","Messenger"),("play","LINE"),("music","TikTok"),("photos","Instagram")])
+home_dock = "".join(f'<button class="ic dk" style="--c:{COL[g]};background-image:url({icons[g]})"></button>' for g in ("chrome","maps","camera","phone"))
 tiles = "".join(f'<button class="t{" on" if g in ON else ""}" data-fx="spin" data-g="{g}"{" data-r=1" if g in REM else ""}><i class="g g-{g}"></i></button>' for g in TOG)
 notes = [("phone","Missed call","Mom · 2 calls","09:12"),("msg","KTC Registrar","Schedule updated: Room B204","08:40"),("cal","Open house","Starts in 30 min · Hall 1","09:30")]
 notif = "".join(f'<div class="n" style="--i:{i}"><img src="{icons[g]}"><div><b>{t}</b><span>{b}</span></div><time>{tm}</time></div>' for i, (g, t, b, tm) in enumerate(notes))
@@ -94,6 +110,20 @@ h1{{color:#a8dd90;font:500 14px system-ui;text-align:center;margin-bottom:6px}} 
 .app:hover{{transform:translateY(-4px) scale(1.06);box-shadow:0 14px 22px -6px var(--c)}} .app:active{{transform:scale(.88)}} .app:hover::after{{animation:shine .7s}}
 @keyframes rise{{from{{opacity:0;transform:translateY(22px) scale(.85)}}to{{opacity:1;transform:none}}}} @keyframes shine{{0%,80%{{transform:translateX(-130%)}}100%{{transform:translateX(130%)}}}}
 .dock{{position:absolute;left:16px;right:16px;bottom:18px;height:92px;border-radius:34px;background:#ffffff80;backdrop-filter:blur(14px);display:flex;justify-content:space-around;align-items:center}}
+.phone.home{{width:380px;height:844px}}
+.hg{{display:grid;grid-template-columns:repeat(5,1fr);grid-auto-rows:71px;padding:62px 10px 0;gap:0}}
+.hi{{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;font:inherit;color:var(--ink);position:relative}}
+.hi em{{font:normal 500 8.5px system-ui;color:var(--ink);white-space:nowrap;letter-spacing:.1px}}
+.ic{{width:38px;height:38px;border-radius:11px;background-size:cover;box-shadow:0 6px 10px -5px var(--c);display:block;transition:transform .18s;animation:rise .55s backwards}} .hi:hover .ic,.dk:hover{{transform:translateY(-3px) scale(1.08)}} .hi:active .ic,.dk:active{{transform:scale(.88)}}
+.fold{{width:38px;height:38px;border-radius:11px;background:#ffffffb8;box-shadow:0 6px 10px -6px #2a7a2a88;display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:4px;align-content:center}} .fold img{{width:100%;border-radius:3px}}
+.fold:has(img:nth-child(4):last-child),.fold:has(img:nth-child(2):last-child),.fold:has(img:nth-child(3):last-child){{grid-template-columns:repeat(2,1fr);gap:3px;padding:5px}}
+.games{{grid-column:span 2;grid-row:span 2}} .games .big{{width:160px;height:96px;grid-template-columns:repeat(3,1fr);padding:10px;gap:6px;background:#ffffffa0;border-radius:18px}} .games .big img{{border-radius:7px}}
+.note{{grid-column:span 2;grid-row:span 2;align-items:flex-start;padding-left:2px}} .nt{{width:108px;height:104px;border-radius:20px;background:linear-gradient(#fff8e0,#f3e8bf);box-shadow:0 8px 14px -8px #2a7a2a88;display:block;padding:14px;font:italic 600 20px Georgia,serif;color:#8a6a2a;border-left:8px solid #86d46e}} .note em{{margin:3px 0 0 6px}}
+.lucky{{grid-column:span 2}} .lk{{width:152px;height:38px;border-radius:19px;background:linear-gradient(90deg,#26a32e,#9ccb34);color:#fff;font:700 11px/38px system-ui;padding-left:14px;display:block;box-shadow:0 6px 10px -5px #26a32e88}}
+.wx{{grid-column:span 4;grid-row:span 2;align-items:stretch}} .wxc{{height:104px;border-radius:20px;background:#ffffffd8;box-shadow:0 10px 18px -10px #2a7a2a88;display:block;padding:10px 16px;text-align:left}}
+.wxc .clock{{margin:0;text-align:left;font-size:34px}} .wxc .date{{text-align:left;margin:2px 0 0;font-size:11px}} .wxt{{font:700 22px system-ui;margin-top:6px;color:var(--acc)}} .wxt small{{font:500 10px system-ui;color:var(--mute);margin-left:6px}} .wx em{{align-self:center}}
+.dots{{position:absolute;left:0;right:0;bottom:120px;display:flex;justify-content:center;gap:10px}} .dots i{{width:6px;height:6px;border-radius:50%;background:#26a32e55}} .dots i.a{{background:var(--acc)}}
+.phone.home .dock{{height:80px;border-radius:30px}} .dk{{width:52px;height:52px;border:0;border-radius:15px}}
 .title{{font:700 28px system-ui;margin:60px 24px 4px}} .sub{{color:var(--mute);margin:0 24px 22px;font-size:14px}}
 .n{{display:flex;gap:12px;align-items:center;background:#fffffff2;border-radius:var(--r);margin:0 16px 12px;padding:14px;box-shadow:0 8px 20px -8px #2a7a2a88;animation:slide .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*.12s);touch-action:pan-y;cursor:grab;position:relative;overflow:hidden}}
 .n img{{width:46px;height:46px;border-radius:14px}} .n div{{flex:1;display:flex;flex-direction:column;gap:3px}} .n span{{font-size:13px;color:var(--mute)}} .n time{{font-size:11px;color:var(--mute);align-self:flex-start}}
@@ -145,7 +175,7 @@ h1{{color:#a8dd90;font:500 14px system-ui;text-align:center;margin-bottom:6px}} 
 </style></head><body>
 <h1>KTC Green - motion prototype</h1><p class="hint">hover / tap icons, toggle tiles, drag sliders, swipe or clear notifications, move the pointer over a phone</p>
 <div class="stage">
- <div><div class="phone"><div class="mesh"><i></i><i></i><i></i><i></i></div><div class="clock" id="clk">09:41</div><div class="date" id="dt"></div><div class="grid">{apps_html}</div><div class="dock">{dock}</div></div><p class="cap">Home: shimmer, glow, parallax tilt</p></div>
+ <div><div class="phone home"><div class="mesh"><i></i><i></i><i></i><i></i></div><div class="hg">{home_rows}</div><div class="dots"><i></i><i class="a"></i><i></i></div><div class="dock">{home_dock}</div></div><p class="cap">Home: 5-column wide-dpi layout (matches Mi15 screenshot)</p></div>
  <div><div class="phone"><div class="mesh"><i></i><i></i><i></i><i></i></div><div class="title" id="dt2"></div><div class="sub">3 need you · 4 quiet</div><div id="list">{notif}</div><div class="quiet" id="q">4 quiet notifications ›</div><button class="clear" id="clr">Clear all</button></div><p class="cap">Notifications: swipe to dismiss</p></div>
  <div><div class="phone"><div class="mesh"><i></i><i></i><i></i><i></i></div><div class="cc">
   <button class="card wide on"><i class="g g-wifi"></i><span class="bars"><u style="height:8px"></u><u style="height:13px;animation-delay:.2s"></u><u style="height:20px;animation-delay:.4s"></u></span></button>
